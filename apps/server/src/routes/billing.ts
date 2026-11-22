@@ -24,7 +24,7 @@ import { resolveBillingProvider, RazorpayBillingProvider } from '@vanni/provider
 import { IBillingProvider } from '@vanni/provider-sdk';
 import { globalInvoiceGenerator } from '@vanni/billing';
 
-const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'whsec_vanni_test_secret_123';
+const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || (process.env.NODE_ENV !== 'production' ? 'whsec_vanni_test_secret_123' : '');
 
 let activeBillingProvider: IBillingProvider = resolveBillingProvider();
 
@@ -272,7 +272,9 @@ export async function registerBillingRoutes(fastify: FastifyInstance) {
     let isValidSignature = false;
 
     if (secret) {
-      const payloadToSign = `${body.razorpay_order_id || body.razorpay_subscription_id}|${body.razorpay_payment_id}`;
+      const payloadToSign = body.razorpay_subscription_id
+        ? `${body.razorpay_payment_id}|${body.razorpay_subscription_id}`
+        : `${body.razorpay_order_id || ''}|${body.razorpay_payment_id}`;
       const expected = crypto.createHmac('sha256', secret).update(payloadToSign).digest('hex');
       try {
         isValidSignature = crypto.timingSafeEqual(Buffer.from(body.razorpay_signature), Buffer.from(expected));
@@ -280,9 +282,13 @@ export async function registerBillingRoutes(fastify: FastifyInstance) {
         isValidSignature = false;
       }
     } else {
-      // Non-production test allowance for mock signatures
-      isValidSignature = body.razorpay_signature === 'valid_mock_signature' ||
-        body.razorpay_signature.startsWith('valid_');
+      if (process.env.NODE_ENV === 'production') {
+        isValidSignature = false;
+      } else {
+        // Non-production test allowance for mock signatures
+        isValidSignature = body.razorpay_signature === 'valid_mock_signature' ||
+          body.razorpay_signature.startsWith('valid_');
+      }
     }
 
     if (!isValidSignature) {

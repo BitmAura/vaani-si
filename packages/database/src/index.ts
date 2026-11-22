@@ -3278,8 +3278,9 @@ export class DurableDatabaseService extends InMemoryDatabaseService {
     }
     this.isWriting = true;
     this.hasPendingWrite = false;
+    let data: any = null;
     try {
-      const data = {
+      data = {
         savedAt: new Date().toISOString(),
         organizations: Array.from((this as any).organizations.values()),
         calls: Array.from((this as any).calls.values()),
@@ -3296,21 +3297,13 @@ export class DurableDatabaseService extends InMemoryDatabaseService {
         faqs: Array.from((this as any).faqs.values()),
         properties: Array.from((this as any).properties.values()),
       };
-      const tempPath = `${this.persistPath}.${Date.now()}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
-      if (fs.existsSync(this.persistPath)) {
-        try { fs.unlinkSync(this.persistPath); } catch {}
-      }
-      fs.renameSync(tempPath, this.persistPath);
+      fs.writeFileSync(this.persistPath, JSON.stringify(data, null, 2), 'utf8');
     } catch {
-      try {
-        fs.writeFileSync(this.persistPath, JSON.stringify({
-          savedAt: new Date().toISOString(),
-          calls: Array.from((this as any).calls.values()),
-          leads: Array.from((this as any).leads.values()),
-          appointments: Array.from((this as any).appointments.values()),
-        }, null, 2), 'utf8');
-      } catch {}
+      if (data) {
+        try {
+          fs.writeFileSync(this.persistPath, JSON.stringify(data, null, 2), 'utf8');
+        } catch {}
+      }
     } finally {
       this.isWriting = false;
       if (this.hasPendingWrite) {

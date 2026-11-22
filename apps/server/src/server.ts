@@ -356,14 +356,22 @@ export async function buildServer() {
 
   // Institutional WhatsApp Dispatch Status & Simulation Test Endpoint
   fastify.get('/api/whatsapp/status', async () => {
+    const wa = whatsapp.getStatus();
     return {
-      status: 'ONLINE',
+      status: wa.configured ? 'ONLINE' : 'UNCONFIGURED',
       service: 'Dhwani SI WhatsApp Dispatcher',
-      ...whatsapp.getStatus(),
+      ...wa,
     };
   });
 
   fastify.post('/api/whatsapp/test-lead', async (request, reply) => {
+    const session = getSessionFromRequest(request);
+    if (!session && process.env.NODE_ENV === 'production') {
+      return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
+    if (session) {
+      requireOrganizationRole(session, session.activeOrganizationId, 'ADMIN');
+    }
     const body = (request.body || {}) as any;
     const phone = body.phone || '+919845012345';
     const result = await whatsapp.dispatchLead(phone, {
@@ -974,22 +982,13 @@ export async function buildServer() {
       return reply.status(401).send({ error: 'Invalid email or password.' });
     }
     const meta = user.user_metadata || {};
-    const session = {
-      userId: user.id,
-      email: user.email,
-      fullName: meta.fullName || meta.name || user.email.split('@')[0],
-      activeOrganizationId: 'org_punarvaas',
-      activeRole: 'OWNER' as const,
-      memberships: [{
-        organizationId: 'org_punarvaas',
-        organizationName: meta.company || 'Punarvaas Rehabilitation Hospital',
-        organizationSlug: 'punarvaas',
-        industry: 'HEALTHCARE',
-        role: 'OWNER' as const,
-        status: 'ACTIVE' as const,
-        onboardingStatus: 'ready' as const,
-      }],
-    };
+    const session = identityService.resolveUserSession(user.id, user.email, meta.fullName || meta.name);
+    if (!session) {
+      return reply.status(403).send({
+        error: 'NO_ORGANIZATION_MEMBERSHIP',
+        message: 'No active organization memberships found for this account. Please register your organization first.',
+      });
+    }
     reply.setCookie(SESSION_COOKIE_NAME, serializeSession(session), DEFAULT_COOKIE_OPTIONS);
     return reply.send({ success: true, session });
   });
@@ -1110,18 +1109,14 @@ export async function buildServer() {
       return reply.status(400).send({ success: false, error: 'Invalid request payload' });
     }
 
-    const existing: OrganizationDTO = await globalDb.getOrganizationById(orgId) || {
-      id: orgId,
-      name: 'Ballari Residential Layouts',
-      slug: 'ballari-plots',
-      industry: 'REAL_ESTATE',
-      status: 'ACTIVE',
-      timezone: 'Asia/Kolkata',
-      onboardingStatus: 'ready',
-      billingTier: 'GROWTH',
-      createdAt: '2026-01-15T09:00:00.000Z',
-      updatedAt: '2026-01-15T09:00:00.000Z',
-    };
+    const existing: OrganizationDTO | null = await globalDb.getOrganizationById(orgId);
+    if (!existing) {
+      return reply.status(404).send({
+        success: false,
+        error: 'ORGANIZATION_NOT_FOUND',
+        message: `Organization "${orgId}" not found.`,
+      });
+    }
 
     const updated: OrganizationDTO = {
       ...existing,
@@ -2121,6 +2116,10 @@ export async function buildServer() {
   // POST /api/conversations/:id/messages — Process Customer Message Turn
   fastify.post('/api/conversations/:id/messages', async (request, reply) => {
     try {
+      const session = getSessionFromRequest(request);
+      if (!session && process.env.NODE_ENV === 'production') {
+        return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
       const { id } = request.params as { id: string };
       const parsed = ProcessCustomerMessageInputSchema.parse(request.body);
 
@@ -2139,6 +2138,10 @@ export async function buildServer() {
   // POST /api/conversations/:id/interrupt — Handle Barge-in Interruption
   fastify.post('/api/conversations/:id/interrupt', async (request, reply) => {
     try {
+      const session = getSessionFromRequest(request);
+      if (!session && process.env.NODE_ENV === 'production') {
+        return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
       const { id } = request.params as { id: string };
       await conversationOrchestrator.handleCustomerInterrupt(id);
       return reply.send({ success: true, status: 'INTERRUPTED' });
@@ -2150,6 +2153,10 @@ export async function buildServer() {
   // POST /api/conversations/:id/tools/confirm — Confirm Pending Tool Execution
   fastify.post('/api/conversations/:id/tools/confirm', async (request, reply) => {
     try {
+      const session = getSessionFromRequest(request);
+      if (!session && process.env.NODE_ENV === 'production') {
+        return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
       const { id } = request.params as { id: string };
       const turn = await conversationOrchestrator.confirmToolExecution(id);
       return reply.send({ success: true, turn });
@@ -2161,6 +2168,10 @@ export async function buildServer() {
   // POST /api/conversations/:id/end — Terminate Conversation
   fastify.post('/api/conversations/:id/end', async (request, reply) => {
     try {
+      const session = getSessionFromRequest(request);
+      if (!session && process.env.NODE_ENV === 'production') {
+        return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
       const { id } = request.params as { id: string };
       const body = (request.body as any) || {};
       const summary = await conversationOrchestrator.endConversation(id, body.reason || 'CUSTOMER_ENDED');
@@ -2173,8 +2184,11 @@ export async function buildServer() {
   // GET /api/conversations/:id/messages — Get Message History
   fastify.get('/api/conversations/:id/messages', async (request, reply) => {
     try {
-      const { id } = request.params as { id: string };
       const session = getSessionFromRequest(request);
+      if (!session && process.env.NODE_ENV === 'production') {
+        return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
+      const { id } = request.params as { id: string };
       const orgId = session?.activeOrganizationId;
 
       const messages = await globalDb.getConversationMessages(id, orgId);
@@ -2804,6 +2818,13 @@ export async function buildServer() {
 
   // 2.4.2 Update Active Sovereign Models Configuration
   fastify.post('/api/system/models-config', async (request, reply) => {
+    const session = getSessionFromRequest(request);
+    if (!session && process.env.NODE_ENV === 'production') {
+      return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
+    if (session) {
+      requireOrganizationRole(session, session.activeOrganizationId, 'ADMIN');
+    }
     const body = (request.body || {}) as {
       llmEngine?: 'local_qwen' | 'gemini' | 'heuristic';
       localModelUrl?: string;
@@ -2841,6 +2862,13 @@ export async function buildServer() {
 
   // 2.4.3 Test Benchmark Inference with Latency Breakdown
   fastify.post('/api/system/test-inference', async (request, reply) => {
+    const session = getSessionFromRequest(request);
+    if (!session && process.env.NODE_ENV === 'production') {
+      return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
+    if (session) {
+      requireOrganizationRole(session, session.activeOrganizationId, 'ADMIN');
+    }
     const body = (request.body || {}) as {
       prompt?: string;
       engine?: 'local_qwen' | 'gemini' | 'heuristic';
@@ -2889,6 +2917,13 @@ export async function buildServer() {
 
   // 2.4.4 Manual / Test Lead Sync Across Stack (Twenty CRM, Chatwoot, Cal.com)
   fastify.post('/api/crm/sync-lead', async (request, reply) => {
+    const session = getSessionFromRequest(request);
+    if (!session && process.env.NODE_ENV === 'production') {
+      return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
+    if (session) {
+      requireOrganizationRole(session, session.activeOrganizationId, 'ADMIN');
+    }
     const body = (request.body || {}) as Partial<any>;
     const leadPayload = {
       callId: body.callId || `TEST-${Date.now().toString().slice(-4)}`,
@@ -3066,6 +3101,10 @@ export async function buildServer() {
 
   // 2.6.1 STT Speech-to-Text Transcription Endpoint (Sarvam Saaras v1 / v2)
   fastify.post('/api/stt/transcribe', async (request, reply) => {
+    const session = getSessionFromRequest(request);
+    if (!session && process.env.NODE_ENV === 'production') {
+      return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
     const body = request.body as {
       audioBase64?: string;
       languageCode?: 'kn-IN' | 'en-IN' | 'hi-IN' | 'te-IN';
@@ -3098,6 +3137,10 @@ export async function buildServer() {
 
   // 2.6.2 Dedicated Hybrid RAG Query Endpoint
   fastify.post('/api/rag/query', async (request, reply) => {
+    const session = getSessionFromRequest(request);
+    if (!session && process.env.NODE_ENV === 'production') {
+      return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
     const body = (request.body || {}) as {
       organizationId?: string;
       query?: string;
@@ -3108,7 +3151,7 @@ export async function buildServer() {
       return reply.status(400).send({ error: 'Missing query parameter' });
     }
 
-    const orgId = body.organizationId || 'a0000000-0000-0000-0000-000000000001';
+    const orgId = session?.activeOrganizationId || body.organizationId || 'a0000000-0000-0000-0000-000000000001';
     try {
       const result = await globalRetrievalEngine.retrieveKnowledge(orgId, body.query, {
         topK: body.topK || 5,

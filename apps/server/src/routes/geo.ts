@@ -537,6 +537,24 @@ const PROFILE_REQUIRED_ERROR =
 /**
  * Fastify Plugin registering all GEO routes
  */
+function isPrivateHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (lower === 'localhost' || lower.endsWith('.local') || lower.endsWith('.internal')) return true;
+  const ipv4Match = lower.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const o1 = Number(ipv4Match[1]);
+    const o2 = Number(ipv4Match[2]);
+    if (o1 === 10) return true;
+    if (o1 === 127) return true;
+    if (o1 === 169 && o2 === 254) return true;
+    if (o1 === 172 && o2 >= 16 && o2 <= 31) return true;
+    if (o1 === 192 && o2 === 168) return true;
+    if (o1 === 0) return true;
+  }
+  if (lower === '::1' || lower === '[::1]' || lower.startsWith('fe80:')) return true;
+  return false;
+}
+
 export async function registerGeoRoutes(fastify: FastifyInstance) {
   
   // 1. URL Entity Extractor & Generator
@@ -599,26 +617,28 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
           }
         }
 
-        // Try to fetch homepage content live with a 3s timeout
+        // Try to fetch homepage content live with a 3s timeout (with SSRF protection)
         let fetchedTitle = '';
         let fetchedDescription = '';
-        try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 3500);
-          const res = await fetch(parsedUrl.toString(), {
-            signal: controller.signal,
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VaaniGeoBot/1.0; +https://vanni.ai)' }
-          });
-          clearTimeout(timeout);
-          if (res.ok) {
-            const html = await res.text();
-            const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-            if (titleMatch) fetchedTitle = titleMatch[1].trim();
-            const descMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
-            if (descMatch) fetchedDescription = descMatch[1].trim();
+        if (!isPrivateHost(parsedUrl.hostname)) {
+          try {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 3500);
+            const res = await fetch(parsedUrl.toString(), {
+              signal: controller.signal,
+              headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VaaniGeoBot/1.0; +https://vanni.ai)' }
+            });
+            clearTimeout(timeout);
+            if (res.ok) {
+              const html = await res.text();
+              const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+              if (titleMatch) fetchedTitle = titleMatch[1].trim();
+              const descMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
+              if (descMatch) fetchedDescription = descMatch[1].trim();
+            }
+          } catch {
+            // No page copy is available. Do not substitute a generated description.
           }
-        } catch {
-          // No page copy is available. Do not substitute a generated description.
         }
 
         const businessName = suppliedName || fetchedTitle;
@@ -841,6 +861,16 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
         error: 'UNAUTHORIZED',
         message: 'GEO kill-switch requires a signed session or x-vanni-kill-switch secret.',
       });
+    }
+
+    if (session?.userId && !killOk) {
+      const isPrivileged = session.activeRole === 'OWNER' || session.activeRole === 'ADMIN';
+      if (!isPrivileged) {
+        return reply.status(403).send({
+          error: 'FORBIDDEN',
+          message: 'Admin or Owner privileges required to toggle GEO entitlements.',
+        });
+      }
     }
 
     const profile = GEO_PROFILES.get(slug);

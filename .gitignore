@@ -12,6 +12,8 @@ out/
 
 # Environment files (NEVER commit actual secrets)
 .env
+.env.*
+!.env.example
 .env.local
 .env.development.local
 .env.test.local
@@ -42,6 +44,7 @@ coverage/
 .cache/
 .temp/
 .tmp/
+scratch/
 scratch-*.mjs
 scratch-*.js
 

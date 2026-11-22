@@ -78,8 +78,9 @@ export async function plotRoutes(fastify: FastifyInstance) {
    */
   fastify.get('/api/plots', async (request: FastifyRequest<{ Querystring: any }>, reply: FastifyReply) => {
     const { tenantId } = getContext(request);
-    const isDemoTenant = tenantId === 'org_demo_real_estate' || tenantId === 'a0000000-0000-0000-0000-000000000001';
-    const allowDemo = isDemoTenant || process.env.ALLOW_DEMO_ACCOUNTS === 'true' || process.env.NODE_ENV !== 'production';
+    const isDemoTenant = tenantId === 'org_demo_real_estate';
+    const isProd = process.env.NODE_ENV === 'production';
+    const allowDemo = isProd ? isDemoTenant : true;
 
     if (!supabase || isDemoTenant) {
       if (!allowDemo) {

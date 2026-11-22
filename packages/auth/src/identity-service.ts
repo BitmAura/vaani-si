@@ -643,6 +643,44 @@ export class IdentityService {
     );
   }
 
+  public resolveUserSession(userId: string, email: string, fullName?: string): AuthSessionDTO | null {
+    const normalizedEmail = email.toLowerCase().trim();
+    const resolvedUserId = this.usersByEmail.get(normalizedEmail) || userId;
+    const userMemberships = Array.from(this.members.values()).filter(
+      (m) => (m.userId === resolvedUserId || (m as any).email === normalizedEmail) && m.status === 'ACTIVE'
+    );
+
+    const activeMemberships = userMemberships
+      .map((m) => {
+        const org = this.organizations.get(m.organizationId);
+        if (!org || org.status !== 'ACTIVE') return null;
+        return {
+          organizationId: org.id,
+          organizationName: org.name,
+          organizationSlug: org.slug,
+          industry: org.industry,
+          role: m.role,
+          status: m.status,
+          onboardingStatus: org.onboardingStatus,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    if (activeMemberships.length === 0) {
+      return null;
+    }
+
+    const activeOrg = activeMemberships[0];
+    return {
+      userId: resolvedUserId,
+      email: normalizedEmail,
+      fullName: fullName || normalizedEmail.split('@')[0],
+      activeOrganizationId: activeOrg.organizationId,
+      activeRole: activeOrg.role,
+      memberships: activeMemberships,
+    };
+  }
+
   /**
    * Safely seeds local development demo accounts when running locally without Supabase.
    * EXPLICIT SECURITY INVARIANT:
@@ -650,14 +688,16 @@ export class IdentityService {
    * Passwords are cryptographically hashed using scrypt.
    */
   public seedDevAccountsIfEmpty(force?: boolean): boolean {
-    const allowDemo = process.env.ALLOW_DEMO_ACCOUNTS === 'true' || process.env.SEED_DEV_ACCOUNTS === 'true';
-    if (process.env.NODE_ENV === 'production' && !allowDemo) {
-      // STRICT HARD INVARIANT: Demo accounts are NEVER seeded in production unless explicitly enabled via ALLOW_DEMO_ACCOUNTS=true
+    if (process.env.NODE_ENV === 'production') {
+      // STRICT HARD INVARIANT: Demo accounts are NEVER seeded in production
       return false;
     }
+    const allowDemo = process.env.ALLOW_DEMO_ACCOUNTS === 'true' || process.env.SEED_DEV_ACCOUNTS === 'true';
     if (!force && !allowDemo && process.env.NODE_ENV === 'test') {
       return false;
     }
+    const defaultPassword = process.env.DEMO_ACCOUNT_PASSWORD || 'DemoPassword123!';
+    const defaultAdminPassword = process.env.DEMO_ADMIN_PASSWORD || 'VanniSecure2026!';
     const now = new Date().toISOString();
     const demoConfigs = [
       {
@@ -669,7 +709,7 @@ export class IdentityService {
         slug: 'apex-agency',
         industry: 'AGENCY' as const,
         role: 'OWNER' as const,
-        password: 'VanniSecure2026!',
+        password: defaultAdminPassword,
       },
       {
         userId: 'usr_demo_agency',
@@ -680,7 +720,7 @@ export class IdentityService {
         slug: 'apex-agency',
         industry: 'AGENCY' as const,
         role: 'OWNER' as const,
-        password: 'DemoPassword123!',
+        password: defaultPassword,
       },
       {
         userId: 'usr_demo_real_estate',
@@ -691,7 +731,7 @@ export class IdentityService {
         slug: 'ballari-layouts',
         industry: 'REAL_ESTATE' as const,
         role: 'OWNER' as const,
-        password: 'DemoPassword123!',
+        password: defaultPassword,
       },
       {
         userId: 'usr_demo_healthcare',
@@ -702,7 +742,7 @@ export class IdentityService {
         slug: 'apollo-clinic',
         industry: 'HEALTHCARE_HOSPITAL' as const,
         role: 'OWNER' as const,
-        password: 'DemoPassword123!',
+        password: defaultPassword,
       },
     ];
 

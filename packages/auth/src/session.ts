@@ -88,7 +88,13 @@ export function getSessionSecret(): string {
  * userId / activeOrganizationId / role claims.
  */
 export function serializeSession(session: AuthSessionDTO): string {
-  const json = JSON.stringify(session);
+  const now = Date.now();
+  const sessionWithTimes = {
+    ...session,
+    iat: (session as any).iat || now,
+    exp: (session as any).exp || (now + 7 * 24 * 60 * 60 * 1000), // 7 days expiry
+  };
+  const json = JSON.stringify(sessionWithTimes);
   const payload = Buffer.from(json, 'utf-8').toString('base64url');
   const signature = crypto
     .createHmac('sha256', getSessionSecret())
@@ -99,7 +105,7 @@ export function serializeSession(session: AuthSessionDTO): string {
 
 /**
  * Decodes and verifies a signed session token. Returns null for any token
- * with a missing/invalid signature or malformed payload.
+ * with a missing/invalid signature, expired timestamp, or malformed payload.
  */
 export function deserializeSession(token: string | undefined | null): AuthSessionDTO | null {
   if (!token) return null;
@@ -122,9 +128,12 @@ export function deserializeSession(token: string | undefined | null): AuthSessio
 
   try {
     const raw = Buffer.from(payload, 'base64url').toString('utf-8');
-    const parsed = JSON.parse(raw) as AuthSessionDTO;
+    const parsed = JSON.parse(raw) as AuthSessionDTO & { exp?: number; iat?: number };
     if (!parsed.userId || !parsed.email || !parsed.activeOrganizationId) {
       return null;
+    }
+    if (typeof parsed.exp === 'number' && parsed.exp < Date.now()) {
+      return null; // Session expired
     }
     return parsed;
   } catch {

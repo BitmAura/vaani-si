@@ -65,7 +65,12 @@ export async function registerWebhookRoutes(fastify: FastifyInstance) {
     const token = query['hub.verify_token'];
     const challenge = query['hub.challenge'];
 
-    if (mode === 'subscribe' && token === (process.env.META_VERIFY_TOKEN || 'vanni_secure_token')) {
+    const expectedToken = process.env.META_VERIFY_TOKEN || (process.env.NODE_ENV !== 'production' ? 'vanni_secure_token' : '');
+    if (!expectedToken) {
+      return reply.status(503).send('META_VERIFY_TOKEN not configured in production');
+    }
+
+    if (mode === 'subscribe' && token === expectedToken) {
       fastify.log.info('Meta Webhook Verified Successfully');
       return reply.status(200).send(challenge);
     } else {

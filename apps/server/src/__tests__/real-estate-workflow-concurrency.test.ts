@@ -280,7 +280,8 @@ describe('Real Estate Workflow & Concurrency Hardening (Prompt 06)', () => {
   });
 
   describe('4. Site-Visit Concurrency & Capacity Protection', () => {
-    const futureDate = '2026-11-20';
+    const futureDateObj = new Date(Date.now() + 7 * 86400000);
+    const futureDate = futureDateObj.toISOString().slice(0, 10);
     const futureSlotTime = `${futureDate}T10:00:00+05:30`;
 
     it('rejects booking in the past (< today) with 400 Bad Request', async () => {
@@ -367,7 +368,9 @@ describe('Real Estate Workflow & Concurrency Hardening (Prompt 06)', () => {
 
     it('frees capacity when a site visit is cancelled', async () => {
       // First book a slot on another day
-      const altSlotTime = '2026-11-21T11:00:00+05:30';
+      const altDateObj = new Date(Date.now() + 8 * 86400000);
+      const altDate = altDateObj.toISOString().slice(0, 10);
+      const altSlotTime = `${altDate}T11:00:00+05:30`;
       const bookRes = await app.inject({
         method: 'POST',
         url: `/api/real-estate/site-visits?workspaceId=${alphaWorkspaceId}`,
