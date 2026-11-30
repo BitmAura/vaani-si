@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: vanni
       POSTGRES_USER: vanni_user
-      POSTGRES_PASSWORD: vanni_secure_password_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}
     ports:
       - "5432:5432"
     volumes:
@@ -44,7 +44,7 @@ services:
     environment:
       NODE_ENV: production
       API_PORT: 4100
-      DATABASE_URL: postgresql://vanni_user:vanni_secure_password_2026@postgres:5432/vanni
+      DATABASE_URL: postgresql://vanni_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}@postgres:5432/vanni
       REDIS_URL: redis://redis:6379
       SARVAM_API_KEY: ${SARVAM_API_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
@@ -66,7 +66,7 @@ services:
     environment:
       NODE_ENV: production
       VOICE_PORT: 4200
-      DATABASE_URL: postgresql://vanni_user:vanni_secure_password_2026@postgres:5432/vanni
+      DATABASE_URL: postgresql://vanni_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}@postgres:5432/vanni
       REDIS_URL: redis://redis:6379
       SARVAM_API_KEY: ${SARVAM_API_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
