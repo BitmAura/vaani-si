@@ -110,7 +110,19 @@ export type PlotTypeType = z.infer<typeof PlotType>;
 /**
  * CSV Import Schema for bulk plot upload
  */
-export const PlotImportRowSchema = z.object({
+export type PlotImportRow = {
+  plotNumber: string;
+  block?: string;
+  length: number;
+  width: number;
+  facing: string;
+  pricePerSqft: number;
+  cornerPlot?: boolean;
+  parkFacing?: boolean;
+  status: string;
+};
+
+export const PlotImportRowSchema: z.ZodType<PlotImportRow> = z.object({
   plotNumber: z.string(),
   block: z.string().optional(),
   length: z.string().transform(val => parseFloat(val)),
@@ -122,7 +134,6 @@ export const PlotImportRowSchema = z.object({
   status: z.string().default('AVAILABLE'),
 });
 
-export type PlotImportRow = z.infer<typeof PlotImportRowSchema>;
 
 /**
  * Plot Filter Schema for search
