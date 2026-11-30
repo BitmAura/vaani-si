@@ -1,4 +1,7 @@
 import fs from 'node:fs';
+import path from 'node:path';
+
+process.env.COOKIE_SECRET ??= 'vitest-only-cookie-secret-not-for-production-use';
 /**
  * PROMPT 09 — Voice Pipeline, Kannada Conversation Quality & Telephony Reliability Remediation
  * Comprehensive Verification Test Suite covering Scenarios 1 to 22.
@@ -697,7 +700,7 @@ describe('Prompt 09: Voice Pipeline, Kannada Speech & Telephony Reliability Hard
   // Scenario 22: Frontend call-status synchronization / display truthfulness
   // =========================================================================
   it('Scenario 22: Frontend call-status synchronization / display truthfulness in calls.html', () => {
-    const htmlPath = 'P:\\crazy-ai-stack\\vaani-si\\apps\\web\\app\\calls.html';
+    const htmlPath = path.resolve(__dirname, '../../../../apps/web/app/calls.html');
     const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
     // Confirms dynamic /api/calls integration and escapeHtml protection

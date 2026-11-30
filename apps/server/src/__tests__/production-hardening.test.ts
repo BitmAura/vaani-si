@@ -30,6 +30,8 @@ import {
 import { serializeSession, deserializeSession, switchActiveOrganization, SESSION_COOKIE_NAME } from '@vanni/auth';
 import type { AuthSessionDTO } from '@vanni/shared';
 
+process.env.COOKIE_SECRET ??= 'vitest-only-cookie-secret-not-for-production-use';
+
 describe('Prompt 07: Production Hardening & Reliability', () => {
   let app: any;
 
