@@ -17,6 +17,7 @@ import type { Tenant } from '../../../../packages/core/src/domain/types.js';
 import { KannadaFillerEngine } from '../kannada-fillers.js';
 import { AudioConversationPipeline } from '../audio-pipeline.js';
 import { GEO_SHIELD_MONTHLY_INR } from '../routes/geo.js';
+import { getGeoProfile, saveGeoProfile } from '../geo-profile-store.js';
 
 describe('Vernacular Dialect & Open-Source AEO/GEO Capabilities', () => {
   let server: any;
@@ -230,6 +231,13 @@ describe('Vernacular Dialect & Open-Source AEO/GEO Capabilities', () => {
   // 4. AEO & GEO Open-Source Standards (/llms-full.txt & Speakable Schema)
   // =========================================================================
   describe('4. AEO & GEO Open-Source Standards Verification', () => {
+    beforeAll(() => {
+      const punarvaas = getGeoProfile('punarvaas');
+      if (punarvaas) {
+        saveGeoProfile({ ...punarvaas, subscriptionStatus: 'ACTIVE', geoEnabled: true });
+      }
+    });
+
     it('serves the Answer.ai compliant /llms-full.txt deep feed with AI citation anchors', async () => {
       const res = await fetch(`${baseUrl}/api/geo/punarvaas/llms-full.txt`);
       expect(res.status).toBe(200);

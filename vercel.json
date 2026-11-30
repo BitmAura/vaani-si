@@ -1,15 +1,18 @@
 {
   "version": 2,
-  "name": "vanni-si",
+  "installCommand": "npm install",
+  "buildCommand": "node scripts/bundle-geo-api.mjs && npm run build --prefix apps/web",
+  "outputDirectory": "apps/web",
   "functions": {
-    "api/index.ts": {
-      "includeFiles": "apps/web/**,packages/ui/dist/**,data/**",
-      "maxDuration": 30
+    "api/index.js": {
+      "includeFiles": "data/**",
+      "maxDuration": 30,
+      "memory": 1024
     }
   },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/(.*)",
       "destination": "/api/index"
     }
   ]

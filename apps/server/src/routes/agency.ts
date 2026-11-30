@@ -119,7 +119,7 @@ export async function agencyRoutes(fastify: FastifyInstance): Promise<void> {
 
     const { period, industry } = req.query || {};
     let workspaces = await globalDb.getClientWorkspacesByOrg(orgId);
-    if (workspaces.length === 0 && (orgId === 'org_demo_agency' || orgId.includes('agency') || process.env.ALLOW_DEMO_ACCOUNTS === 'true')) {
+    if (workspaces.length === 0 && orgId === 'org_demo_agency') {
       workspaces = [
         {
           id: 'ws_demo_client_kims',
@@ -245,7 +245,7 @@ export async function agencyRoutes(fastify: FastifyInstance): Promise<void> {
 
     const orgId = session.activeOrganizationId;
     let workspaces = await globalDb.getClientWorkspacesByOrg(orgId);
-    if (workspaces.length === 0 && (orgId === 'org_demo_agency' || orgId.includes('agency') || process.env.ALLOW_DEMO_ACCOUNTS === 'true')) {
+    if (workspaces.length === 0 && orgId === 'org_demo_agency') {
       workspaces = [
         {
           id: 'ws_demo_client_kims',

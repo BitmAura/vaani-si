@@ -92,6 +92,8 @@ import { KannadaFillerEngine } from './kannada-fillers';
 import { SarvamVoiceAdapter } from '../../../packages/voice-engine/src/sarvam-adapter';
 import { TelephonyMediaBridge } from '../../../packages/voice-engine/src/telephony/media-bridge';
 import { CallLifecycleManager } from '../../../packages/voice-engine/src/telephony/call-lifecycle';
+import { verifyVoiceAccessToken } from '../../../packages/voice-engine/src/auth/voice-access-token';
+import { registerRateLimit } from './rate-limit';
 import { validateIndianPhoneNumber } from '@vanni/providers';
 import { globalEntitlementEngine } from '@vanni/billing';
 import { EmergencyHandler, EmergencyDetectionResult, isMedicalEmergencyIndustry } from './emergency-handler';
@@ -248,6 +250,27 @@ export async function buildServer() {
     },
   });
 
+  // Keep the exact request bytes so webhook HMACs (Razorpay, Meta, Exotel) are
+  // verified over the raw body, not a re-serialised JSON.stringify copy.
+  fastify.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    (req as any).rawBody = body as string;
+    const text = String(body || '');
+    if (!text.trim()) return done(null, {});
+    try {
+      done(null, JSON.parse(text));
+    } catch (err: any) {
+      err.statusCode = 400;
+      done(err, undefined);
+    }
+  });
+  registerRateLimit(fastify);
+
+  // Exotel status callbacks / passthru post form-encoded bodies.
+  fastify.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (req, body, done) => {
+    (req as any).rawBody = body as string;
+    done(null, Object.fromEntries(new URLSearchParams(String(body || ''))));
+  });
+
   // SECURITY: explicit origin allowlist. Never reflect an arbitrary Origin while
   // credentials are enabled — that would let any third-party site read responses
   // from authenticated APIs using the victim's session cookie.
@@ -366,7 +389,7 @@ export async function buildServer() {
 
   fastify.post('/api/whatsapp/test-lead', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
     if (session) {
@@ -375,7 +398,7 @@ export async function buildServer() {
     const body = (request.body || {}) as any;
     const phone = body.phone || '+919845012345';
     const result = await whatsapp.dispatchLead(phone, {
-      tenantName: body.tenantName || 'Ballari Residential Layouts',
+      tenantName: body.tenantName || 'Test Business',
       customerName: body.customerName || 'Test Customer',
       customerPhone: body.customerPhone || '+919845012345',
       leadRating: body.leadRating || 'HOT',
@@ -737,6 +760,17 @@ export async function buildServer() {
   // 0.3 META LEAD AD SPEED-TO-LEAD WEBHOOK & SIMULATOR
   // ==============================================================================
   const processedMetaEvents = new Set<string>();
+  // callSid -> tenant/workspace for outbound calls, so the Exotel Voicebot
+  // resolver (which only receives CallSid/From/To) can stream to the right agent.
+  const outboundCallTenants = new Map<string, string>();
+  const rememberOutboundTenant = (callSid: string, tenant: string) => {
+    if (!callSid || !tenant) return;
+    outboundCallTenants.set(callSid, tenant);
+    if (outboundCallTenants.size > 5000) {
+      const oldest = outboundCallTenants.keys().next().value;
+      if (oldest) outboundCallTenants.delete(oldest);
+    }
+  };
   const handleMetaLeadWebhook = async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const payload = request.body as any;
@@ -764,7 +798,7 @@ export async function buildServer() {
           fastify.log.warn('[Meta Lead Webhook] Missing x-hub-signature-256 header');
           return reply.status(401).send({ error: 'UNAUTHORIZED_WEBHOOK' });
         }
-        const rawBody = typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {});
+        const rawBody = (request as any).rawBody ?? (typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}));
         const expectedSignature = `sha256=${crypto.createHmac('sha256', metaSecret).update(rawBody).digest('hex')}`;
         const sigBuf = Buffer.from(signature);
         const expectedBuf = Buffer.from(expectedSignature);
@@ -774,20 +808,31 @@ export async function buildServer() {
         }
       }
 
-      // 2. Extract lead details & check idempotency
-      const query = request.query as { tenant?: string } | undefined;
+      // 2. Extract lead details & check idempotency — never dial a hardcoded default number
+      const query = request.query as { tenant?: string; organizationId?: string } | undefined;
       let tenantKey = query?.tenant || 'real_estate';
-      let phone = '+919988776655';
+      let phone = '';
       let name = 'Facebook Meta Lead';
 
       if (payload?.entry?.[0]?.changes?.[0]?.value) {
         const val = payload.entry[0].changes[0].value;
-        phone = val.phone_number || val.lead_phone || phone;
+        phone = val.phone_number || val.lead_phone || '';
         name = val.full_name || val.lead_name || name;
       } else if (payload?.phone) {
         phone = payload.phone;
         name = payload.name || name;
       }
+
+      const normalizedMetaPhone = String(phone).replace(/[\s()-]/g, '');
+      if (!/^\+91[6-9]\d{9}$/.test(normalizedMetaPhone)) {
+        fastify.log.warn({ phone }, '[Meta Lead Webhook] Missing or invalid Indian mobile — refusing dial');
+        return reply.status(200).send({
+          success: false,
+          status: 'LEAD_ACCEPTED_NO_DIAL',
+          reason: 'Valid +91 mobile required before autodial',
+        });
+      }
+      phone = normalizedMetaPhone;
 
       const eventId = payload?.entry?.[0]?.changes?.[0]?.value?.leadgen_id
         || payload?.lead_id
@@ -824,6 +869,7 @@ export async function buildServer() {
       }, callbackUrl);
 
       const callPlaced = Boolean(outboundResult.success && outboundResult.callSid);
+      if (callPlaced && outboundResult.callSid) rememberOutboundTenant(outboundResult.callSid, tenantKey);
       const callSid = outboundResult.callSid || `LEAD_META_${Date.now()}`;
 
       // 4. Save call record — never claim dial success when Exotel is offline
@@ -2117,7 +2163,7 @@ export async function buildServer() {
   fastify.post('/api/conversations/:id/messages', async (request, reply) => {
     try {
       const session = getSessionFromRequest(request);
-      if (!session && process.env.NODE_ENV === 'production') {
+      if (!session) {
         return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
       }
       const { id } = request.params as { id: string };
@@ -2139,7 +2185,7 @@ export async function buildServer() {
   fastify.post('/api/conversations/:id/interrupt', async (request, reply) => {
     try {
       const session = getSessionFromRequest(request);
-      if (!session && process.env.NODE_ENV === 'production') {
+      if (!session) {
         return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
       }
       const { id } = request.params as { id: string };
@@ -2154,7 +2200,7 @@ export async function buildServer() {
   fastify.post('/api/conversations/:id/tools/confirm', async (request, reply) => {
     try {
       const session = getSessionFromRequest(request);
-      if (!session && process.env.NODE_ENV === 'production') {
+      if (!session) {
         return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
       }
       const { id } = request.params as { id: string };
@@ -2169,7 +2215,7 @@ export async function buildServer() {
   fastify.post('/api/conversations/:id/end', async (request, reply) => {
     try {
       const session = getSessionFromRequest(request);
-      if (!session && process.env.NODE_ENV === 'production') {
+      if (!session) {
         return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
       }
       const { id } = request.params as { id: string };
@@ -2185,7 +2231,7 @@ export async function buildServer() {
   fastify.get('/api/conversations/:id/messages', async (request, reply) => {
     try {
       const session = getSessionFromRequest(request);
-      if (!session && process.env.NODE_ENV === 'production') {
+      if (!session) {
         return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
       }
       const { id } = request.params as { id: string };
@@ -2403,7 +2449,7 @@ export async function buildServer() {
 
       try {
         const fullUrl = `${request.protocol}://${request.hostname}${request.url}`;
-        const rawBody = typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {});
+        const rawBody = (request as any).rawBody ?? (typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {}));
         const expectedHex = crypto.createHmac('sha256', secret).update(`${fullUrl}${rawBody}`).digest('hex');
         const expectedBase64 = crypto.createHmac('sha256', secret).update(`${fullUrl}${rawBody}`).digest('base64');
         const sigClean = signature.replace(/^sha256=/i, '').trim();
@@ -2478,7 +2524,7 @@ export async function buildServer() {
     // Auto-sync into active open-source CRM stack (Twenty CRM, Chatwoot, Cal.com)
     openSourceCRM.syncLeadAcrossStack({
       callId: record.id,
-      tenantName: record.tenantId === 'a0000000-0000-0000-0000-000000000002' ? 'Apollo Specialty Clinic' : 'Ballari Residential Layouts',
+      tenantName: (await globalDb.getOrganizationById(record.tenantId).catch(() => null))?.name || record.tenantId,
       callerName: record.caller,
       callerPhone: record.phone,
       city: record.city,
@@ -2545,11 +2591,13 @@ export async function buildServer() {
       });
     }
 
-    const callbackUrl = `http://${host}/api/telephony/inbound-webhook?tenant=${orgId}`;
+    // StatusCallback for Exotel call status (the media leg is resolved via the flow's Voicebot applet)
+    const callbackUrl = `https://${host}/api/webhooks/telephony`;
 
-    const result = await telephony.dispatchOutboundCall(body, callbackUrl);
+    const result = await telephony.dispatchOutboundCall({ ...body, organizationId: orgId }, callbackUrl);
 
     if (result.success && result.callSid) {
+      rememberOutboundTenant(result.callSid, body.workspaceId || orgId);
       callLifecycle.initializeCall({
         callId: result.callSid,
         organizationId: orgId,
@@ -2566,15 +2614,19 @@ export async function buildServer() {
 
   // 2.3.2 Inbound Cellular Webhook with Workspace Resolution & State Machine
   fastify.all('/api/telephony/inbound-webhook', async (request, reply) => {
+    // Exotel Voicebot applet dynamic endpoint (GET with CallSid/CallFrom/CallTo/Direction/From/To).
     const q = (request.query || {}) as any;
     const b = (request.body || {}) as any;
     const callSid = b.CallSid || q.CallSid || `CALL_${Date.now()}`;
-    const calledNumber = b.Called || q.Called || b.To || q.To || '';
-    const callerNumber = b.Caller || q.Caller || b.From || q.From || '+919845012345';
-    const host = request.headers.host || 'localhost:4000';
+    const direction = String(b.Direction || q.Direction || '').toLowerCase();
+    const isOutboundLeg = direction.startsWith('outbound');
+    // Incoming: To = ExoPhone, From = caller. Outbound: From/CallFrom = customer leg, To = dialled number.
+    const calledNumber = isOutboundLeg ? (b.CallFrom || q.CallFrom || '') : (b.CallTo || q.CallTo || b.To || q.To || b.Called || q.Called || '');
+    const callerNumber = isOutboundLeg ? (b.CallTo || q.CallTo || b.To || q.To || '') : (b.CallFrom || q.CallFrom || b.From || q.From || b.Caller || q.Caller || '');
+    const media = TelephonyRouter.resolveMediaStreamUrl(request.headers.host || '');
 
     // Resolve tenant from query or mapped phone number
-    let tenantKey = q.tenant || 'real_estate';
+    let tenantKey = q.tenant || outboundCallTenants.get(callSid) || (process.env.NODE_ENV !== 'production' ? 'real_estate' : '');
     try {
       const workspaces = (globalDb as any).getClientWorkspacesByOrg
         ? await (globalDb as any).getClientWorkspacesByOrg('a0000000-0000-0000-0000-000000000001')
@@ -2590,14 +2642,26 @@ export async function buildServer() {
       callId: callSid,
       organizationId: tenantKey,
       direction: 'INBOUND',
-      callerPhone: callerNumber,
+      callerPhone: callerNumber || 'UNKNOWN',
       destinationPhone: calledNumber,
       providerCallSid: callSid,
       telephonyProvider: 'exotel',
     });
 
-    const twiml = telephony.generateTelephonyStreamResponse(host, callSid);
-    return reply.type('text/xml').send(twiml);
+    if (media.source !== 'VOICE_WS_URL' && process.env.NODE_ENV === 'production') {
+      fastify.log.error('[Telephony] VOICE_WS_URL unset in production — refusing to hand Exotel a guessed stream URL');
+      return reply.status(503).send({ error: 'VOICE_WS_URL_NOT_CONFIGURED' });
+    }
+    if (!tenantKey) {
+      fastify.log.warn({ callSid, calledNumber }, '[Telephony] Could not resolve tenant for call');
+      return reply.status(404).send({ error: 'TENANT_NOT_RESOLVED' });
+    }
+
+    const streamResponse = telephony.generateTelephonyStreamResponse(request.headers.host || '', callSid, tenantKey);
+    if (!streamResponse) {
+      return reply.status(503).send({ error: 'VOICE_STREAM_UNAVAILABLE' });
+    }
+    return reply.status(200).type('application/json').send(streamResponse);
   });
 
   // Founder launch readiness — boolean gates for cash + Kavya call (no secrets leaked)
@@ -2612,12 +2676,14 @@ export async function buildServer() {
       process.env.EXOTEL_CALLER_ID
     );
     const gemini = !!process.env.GEMINI_API_KEY;
+    const mediaHost = TelephonyRouter.resolveMediaStreamHost().source === 'VOICE_WS_URL';
     const whatsapp = !!(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
     const killSwitch = !!process.env.GEO_KILL_SWITCH_SECRET;
     const founderWa = !!(process.env.FOUNDER_WHATSAPP || process.env.VANNI_FOUNDER_PHONE);
 
     const geoCashReady = razorpay;
-    const kavyaCallReady = sarvam && exotel && gemini;
+    // Real Kavya call needs STT/TTS + Exotel + LLM + persistent media WebSocket host
+    const kavyaCallReady = sarvam && exotel && gemini && mediaHost;
 
     return reply.send({
       success: true,
@@ -2630,7 +2696,7 @@ export async function buildServer() {
           next: razorpayLive
             ? 'Homepage Pay → Razorpay → slug reveal is live'
             : razorpay
-              ? 'Keys present but not rzp_live_* — switch to live for real ₹4,999'
+              ? 'Keys present but not rzp_live_* — switch to live for real ₹2,999 GEO charge'
               : 'Set RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET (rzp_live_*) on Vercel and redeploy',
         },
         kavyaDemoCall: {
@@ -2638,10 +2704,16 @@ export async function buildServer() {
           sarvamConfigured: sarvam,
           exotelConfigured: exotel,
           geminiConfigured: gemini,
+          voiceMediaHostConfigured: mediaHost,
           next: kavyaCallReady
             ? 'Use console Test Voice or authenticated outbound-inception'
             : 'Missing: ' +
-              [!sarvam && 'SARVAM_API_KEY', !exotel && 'EXOTEL_*', !gemini && 'GEMINI_API_KEY']
+              [
+                !sarvam && 'SARVAM_API_KEY',
+                !exotel && 'EXOTEL_*',
+                !gemini && 'GEMINI_API_KEY',
+                !mediaHost && 'VOICE_WS_URL (Railway gateway host)',
+              ]
                 .filter(Boolean)
                 .join(', '),
         },
@@ -2655,25 +2727,46 @@ export async function buildServer() {
     });
   });
 
-  // 2.3.3 Telephony & Voice Pipeline Diagnostics
+  // 2.3.3 Telephony & Voice Pipeline Diagnostics (session required — no public callerId / phones)
   fastify.get('/api/telephony/diagnostics', async (request, reply) => {
-    const exotelConfigured = !!(process.env.EXOTEL_ACCOUNT_SID && process.env.EXOTEL_API_KEY);
+    const session = getSessionFromRequest(request);
+    if (!session?.userId) {
+      return reply.status(401).send({
+        error: 'UNAUTHORIZED',
+        message: 'Sign in to view telephony diagnostics.',
+      });
+    }
+
+    const exotelConfigured = !!(
+      process.env.EXOTEL_ACCOUNT_SID &&
+      process.env.EXOTEL_API_KEY &&
+      process.env.EXOTEL_API_TOKEN &&
+      process.env.EXOTEL_CALLER_ID
+    );
     const sarvamConfigured = !!process.env.SARVAM_API_KEY;
     const azureConfigured = !!process.env.AZURE_SPEECH_KEY;
     const geminiConfigured = !!process.env.GEMINI_API_KEY;
+    const media = TelephonyRouter.resolveMediaStreamHost();
 
-    const session = getSessionFromRequest(request);
-    const orgId = session?.activeOrganizationId;
+    const orgId = session.activeOrganizationId;
     const allCalls = orgId ? await globalDb.getCalls(orgId) : [];
-    const recent = allCalls.slice(0, 10);
+    const recent = allCalls.slice(0, 10).map((c: any) => ({
+      id: c.id,
+      time: c.time || c.createdAt,
+      direction: c.direction,
+      status: c.status,
+      // Mask phone — never return full numbers on diagnostics
+      phone: c.phone ? String(c.phone).replace(/(\+?\d{2,4})\d+(\d{4})/, '$1****$2') : undefined,
+    }));
 
     return reply.send({
       timestamp: new Date().toISOString(),
       telephony: {
         provider: 'Exotel',
         configured: exotelConfigured,
-        mode: exotelConfigured ? 'LIVE_PROVIDER' : 'MOCK_SIMULATED',
-        callerId: process.env.EXOTEL_CALLER_ID || '+918047192000',
+        mode: exotelConfigured ? 'LIVE_PROVIDER' : 'UNCONFIGURED',
+        callerIdConfigured: Boolean(process.env.EXOTEL_CALLER_ID),
+        mediaStreamHost: media.source,
         webhookSignatureVerification: process.env.NODE_ENV === 'production',
       },
       speech: {
@@ -2692,17 +2785,7 @@ export async function buildServer() {
       callLifecycle: {
         allowedStates: ['INITIATED', 'RINGING', 'IN_PROGRESS', 'COMPLETED', 'FAILED', 'NO_ANSWER', 'BUSY', 'CANCELLED'],
         totalCallsRecorded: allCalls.length,
-        recentCalls: recent.map((c: any) => ({
-          id: c.id,
-          direction: c.direction,
-          caller: c.caller,
-          phone: c.phone,
-          status: c.status || 'COMPLETED',
-          durationSeconds: c.durationSeconds,
-          outcome: c.outcome,
-          startedAt: c.startedAt || c.createdAt,
-          providerCallSid: c.providerCallSid,
-        })),
+        recentCalls: recent,
       },
     });
   });
@@ -2819,7 +2902,7 @@ export async function buildServer() {
   // 2.4.2 Update Active Sovereign Models Configuration
   fastify.post('/api/system/models-config', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
     if (session) {
@@ -2863,7 +2946,7 @@ export async function buildServer() {
   // 2.4.3 Test Benchmark Inference with Latency Breakdown
   fastify.post('/api/system/test-inference', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
     if (session) {
@@ -2904,21 +2987,23 @@ export async function buildServer() {
       replyText,
       latencyMs: elapsed,
       engineUsed: body.engine || prevConfig.preferredEngine,
+      // Only the LLM turn is measured here. VAD/STT/TTS are not measured on this route,
+      // so they are reported as null instead of invented numbers.
       breakdown: {
-        vadLatencyMs: 14,
-        sttLatencyMs: 82,
+        vadLatencyMs: null,
+        sttLatencyMs: null,
         llmTurnLatencyMs: elapsed,
-        ttsFirstPacketMs: 88,
-        totalPipelineMs: 14 + 82 + elapsed + 88,
+        ttsFirstPacketMs: null,
+        totalPipelineMs: null,
       },
-      status: elapsed < 750 ? 'SUB_750MS_SLA_PASSED' : 'LATENCY_WARNING',
+      status: elapsed < 750 ? 'LLM_UNDER_750MS' : 'LATENCY_WARNING',
     });
   });
 
   // 2.4.4 Manual / Test Lead Sync Across Stack (Twenty CRM, Chatwoot, Cal.com)
   fastify.post('/api/crm/sync-lead', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
     if (session) {
@@ -2927,7 +3012,7 @@ export async function buildServer() {
     const body = (request.body || {}) as Partial<any>;
     const leadPayload = {
       callId: body.callId || `TEST-${Date.now().toString().slice(-4)}`,
-      tenantName: body.tenantName || 'Ballari Residential Layouts',
+      tenantName: body.tenantName || 'Test Business',
       callerName: body.callerName || 'Ramesh Gowda',
       callerPhone: body.callerPhone || '+91 98450 88990',
       city: body.city || 'Ballari',
@@ -2959,8 +3044,14 @@ export async function buildServer() {
     if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required to initiate inception calls' });
     }
-    if (session && session.activeRole === 'VIEWER') {
+    if (session.activeRole === 'VIEWER') {
       return reply.status(403).send({ error: 'FORBIDDEN', message: 'Viewer role cannot initiate inception calls' });
+    }
+    if (!session.activeOrganizationId) {
+      return reply.status(403).send({
+        error: 'FORBIDDEN',
+        message: 'Active organization required before placing outbound calls.',
+      });
     }
 
     const body = request.body as {
@@ -2968,18 +3059,40 @@ export async function buildServer() {
       businessName: string;
       industry?: 'REAL_ESTATE' | 'HEALTHCARE_HOSPITAL' | 'AUTOMOTIVE_DEALER';
       directorName?: string;
+      workspaceId?: string;
     };
 
     if (!body?.targetPhone) {
       return reply.status(400).send({ error: 'Missing targetPhone parameter' });
     }
 
+    const normalizedPhone = String(body.targetPhone).replace(/[\s()-]/g, '');
+    if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) {
+      return reply.status(400).send({
+        error: 'INVALID_PHONE',
+        message: 'targetPhone must be a valid Indian mobile in E.164 (+91XXXXXXXXXX).',
+      });
+    }
+
+    try {
+      const sub = await globalDb.getSubscription(session.activeOrganizationId);
+      if (sub && (sub.status === 'CANCELLED' || sub.status === 'INCOMPLETE')) {
+        return reply.status(402).send({
+          error: 'SUBSCRIPTION_INACTIVE',
+          message: 'Active subscription required before placing Exotel minutes.',
+        });
+      }
+    } catch {
+      /* local/demo DB may not have a subscription row — allow dial only if Exotel refuses when unset */
+    }
+
     const host = request.headers.host || 'localhost:4000';
-    const callbackUrl = `https://${host}/api/telephony/inbound-webhook?tenant=inception`;
+    // Exotel StatusCallback; the media leg goes through the flow's Voicebot applet resolver
+    const callbackUrl = `https://${host}/api/webhooks/telephony`;
 
     const dispatchRes = await telephony.dispatchOutboundCall(
       {
-        targetPhoneNumber: body.targetPhone,
+        targetPhoneNumber: normalizedPhone,
         businessName: body.businessName || 'Business Owner',
         industry: body.industry || 'REAL_ESTATE',
         directorName: body.directorName || 'Director',
@@ -2987,6 +3100,7 @@ export async function buildServer() {
       callbackUrl
     );
 
+    if (dispatchRes.success && dispatchRes.callSid) rememberOutboundTenant(dispatchRes.callSid, 'inception');
     if (!dispatchRes.success) {
       return reply.status(503).send({
         error: 'TELEPHONY_UNCONFIGURED',
@@ -2994,13 +3108,17 @@ export async function buildServer() {
       });
     }
 
-    return reply.send(dispatchRes);
+    return reply.send({
+      ...dispatchRes,
+      organizationId: session.activeOrganizationId,
+      workspaceId: body.workspaceId || null,
+    });
   });
 
   // 2.6 TTS Synthesis Endpoint for Voice Testing
   fastify.post('/api/tts/synthesize', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
 
@@ -3102,7 +3220,7 @@ export async function buildServer() {
   // 2.6.1 STT Speech-to-Text Transcription Endpoint (Sarvam Saaras v1 / v2)
   fastify.post('/api/stt/transcribe', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
     const body = request.body as {
@@ -3138,7 +3256,7 @@ export async function buildServer() {
   // 2.6.2 Dedicated Hybrid RAG Query Endpoint
   fastify.post('/api/rag/query', async (request, reply) => {
     const session = getSessionFromRequest(request);
-    if (!session && process.env.NODE_ENV === 'production') {
+    if (!session) {
       return reply.status(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
     }
     const body = (request.body || {}) as {
@@ -3151,7 +3269,7 @@ export async function buildServer() {
       return reply.status(400).send({ error: 'Missing query parameter' });
     }
 
-    const orgId = session?.activeOrganizationId || body.organizationId || 'a0000000-0000-0000-0000-000000000001';
+    const orgId = session.activeOrganizationId; // never trust body.organizationId
     try {
       const result = await globalRetrievalEngine.retrieveKnowledge(orgId, body.query, {
         topK: body.topK || 5,
@@ -3230,9 +3348,8 @@ export async function buildServer() {
           tenant.knowledge.companyName = customOrg;
         }
       }
-      if (body.customContext.ownerPhone && body.customContext.ownerPhone.trim()) {
-        tenant.ownerWhatsAppNumber = body.customContext.ownerPhone.trim();
-      }
+      // Never let a client spoof the owner WhatsApp destination via customContext.
+      // Owner notify number comes from tenant / org config only.
     }
 
     // Format Onboarding Data Facts
@@ -3428,7 +3545,7 @@ export async function buildServer() {
           )
         : 'Sir, idhu medical emergency. Dayavittu immediately 108 ambulance call madi athva nearest hospital casualty ge rush madi. Namma duty staff ge alert kalisiddini — avaru nimge call back madthare.';
     } else if (isHumanRequestEscalation) {
-      replyText = 'Khanditha sir, nanu eegale namma team ge notify maadiddini. Live transfer eega ready illa — senior manager nimge call back madthare. Dayavittu nimma number line nalli irli sir.';
+      replyText = 'Khanditha sir, nanu eegale namma team ge notify maadiddini. Live transfer eega ready illa — senior manager nimge call back madthare.';
     } else if (isComplaintEscalation) {
       replyText = 'Kshamisee sir, nimma concern 100% understand aaythu. Dayavittu kshame irli. Nanu eegale idanna senior management ge notify maadiddini — avaru nimge call back madthare.';
     } else {
@@ -3850,8 +3967,14 @@ export async function buildServer() {
     let resolvedTenant = tenantKey ? DEMO_TENANTS[tenantKey] : undefined;
     const isPublicDemo = Boolean(resolvedTenant) && (url.searchParams.get('demo') === 'true' || url.searchParams.get('playground') === 'true' || isInception);
 
+    // Exotel telephony leg: short-lived signed stream token minted by the Voicebot resolver
+    const streamTokenCheck = url.searchParams.get('st') ? verifyVoiceAccessToken(url.searchParams.get('st')) : { valid: false } as any;
+    const isTelephonyStream = Boolean(
+      streamTokenCheck.valid && tenantKey && streamTokenCheck.claims?.agentId === `telephony:${tenantKey}`
+    );
+
     // Enforce authentication in production mode
-    if (process.env.NODE_ENV === 'production' && !session && !isPublicDemo) {
+    if (process.env.NODE_ENV === 'production' && !session && !isPublicDemo && !isTelephonyStream) {
       fastify.log.warn('[WebSocket Auth Rejected] Missing or invalid authentication token in production');
       socket.close(1008, 'Unauthorized: Valid session or token required');
       return;

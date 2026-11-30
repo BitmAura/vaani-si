@@ -90,7 +90,7 @@ export class IdentityService {
       }
       this.loadSnapshot();
       const allowDemo = process.env.ALLOW_DEMO_ACCOUNTS === 'true' || process.env.SEED_DEV_ACCOUNTS === 'true';
-      if (this.users.size === 0 && !isTest && (process.env.NODE_ENV !== 'production' || allowDemo) && process.env.SEED_DEV_ACCOUNTS !== 'false') {
+      if (this.users.size === 0 && !isTest && process.env.NODE_ENV !== 'production' && process.env.SEED_DEV_ACCOUNTS !== 'false') {
         this.seedDevAccountsIfEmpty(allowDemo);
       }
     }
@@ -696,8 +696,12 @@ export class IdentityService {
     if (!force && !allowDemo && process.env.NODE_ENV === 'test') {
       return false;
     }
-    const defaultPassword = process.env.DEMO_ACCOUNT_PASSWORD || 'DemoPassword123!';
-    const defaultAdminPassword = process.env.DEMO_ADMIN_PASSWORD || 'VanniSecure2026!';
+    // No hardcoded passwords outside tests: set DEMO_ACCOUNT_PASSWORD / DEMO_ADMIN_PASSWORD
+    // locally, otherwise a random per-boot password is used (demo logins effectively disabled).
+    const randomPw = () => crypto.randomBytes(18).toString('base64url');
+    const isTestEnv = process.env.NODE_ENV === 'test';
+    const defaultPassword = process.env.DEMO_ACCOUNT_PASSWORD || (isTestEnv ? 'DemoPassword123!' : randomPw());
+    const defaultAdminPassword = process.env.DEMO_ADMIN_PASSWORD || (isTestEnv ? 'VanniSecure2026!' : randomPw());
     const now = new Date().toISOString();
     const demoConfigs = [
       {

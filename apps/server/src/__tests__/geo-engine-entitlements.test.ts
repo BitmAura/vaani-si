@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { buildServer } from '../server';
+import { getGeoProfile, saveGeoProfile } from '../geo-profile-store.js';
 
 describe('Prompt 10: Autonomous GEO & AEO Engine & Entitlements', () => {
   let server: FastifyInstance;
@@ -10,6 +11,11 @@ describe('Prompt 10: Autonomous GEO & AEO Engine & Entitlements', () => {
     process.env.GEO_KILL_SWITCH_SECRET = KILL_SWITCH_SECRET;
     server = await buildServer();
     await server.ready();
+    // Seed profile starts as PENDING_PAYMENT per paywall; mark punarvaas ACTIVE for active-entity tests
+    const punarvaas = getGeoProfile('punarvaas');
+    if (punarvaas) {
+      saveGeoProfile({ ...punarvaas, subscriptionStatus: 'ACTIVE', geoEnabled: true });
+    }
   });
 
   it('lists pre-seeded institutional demo entities including Punarvaas Hospital', async () => {
@@ -273,8 +279,9 @@ describe('Prompt 10: Autonomous GEO & AEO Engine & Entitlements', () => {
     const body = JSON.parse(res.payload);
     expect(body.success).toBe(true);
     expect(body.audit.businessName).toBe("Kumar's Microscopic Dental Care");
-    expect(body.audit.currentScore).toBe(25);
-    expect(body.audit.projectedScore).toBe(95);
+    expect(body.audit.currentScore).toBeNull();
+    expect(body.audit.projectedScore).toBeNull();
+    expect(body.audit.scoreStatus).toBe('PENDING_MEASUREMENT');
     expect(body.audit.findings.length).toBeGreaterThanOrEqual(4);
   });
 });

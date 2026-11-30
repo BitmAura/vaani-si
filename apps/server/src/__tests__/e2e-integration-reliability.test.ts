@@ -587,8 +587,10 @@ describe('Prompt 10: End-to-End Testing & Integration Reliability', () => {
       });
 
       expect(res.statusCode).toBe(200);
-      expect(res.headers['content-type']).toContain('text/xml');
-      expect(res.body).toContain('<Response>');
+      expect(res.headers['content-type']).toContain('application/json');
+      const body = JSON.parse(res.body);
+      expect(body.url).toContain('wss://');
+      expect(body.url).toContain(`CALL_INBOUND_${testRunId}`);
     });
 
     it('18. Outbound telephony dialer validates Indian phone numbers strictly (rejects invalid)', async () => {
@@ -707,17 +709,25 @@ describe('Prompt 10: End-to-End Testing & Integration Reliability', () => {
       expect(matches.length).toBe(1);
     });
 
-    it('22. Diagnostics endpoint honestly reports provider live vs mock status', async () => {
+    it('22. Diagnostics endpoint requires auth and honestly reports provider status', async () => {
+      const unauth = await app.inject({
+        method: 'GET',
+        url: '/api/telephony/diagnostics',
+      });
+      expect(unauth.statusCode).toBe(401);
+
       const res = await app.inject({
         method: 'GET',
         url: '/api/telephony/diagnostics',
+        headers: { cookie: agencyCookie },
       });
 
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
       expect(body.telephony.provider).toBe('Exotel');
-      expect(body.telephony.mode).toBeDefined();
+      expect(body.telephony.mode).toMatch(/LIVE_PROVIDER|UNCONFIGURED/);
       expect(typeof body.telephony.configured).toBe('boolean');
+      expect(body.telephony.callerId).toBeUndefined();
     });
   });
 

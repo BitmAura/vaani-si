@@ -268,6 +268,7 @@ describe('Prompt 04 — Security, Authorization & Tenant Isolation Hardening', (
                 value: {
                   leadgen_id: 'lead_unique_id_9999',
                   form_id: 'form_123',
+                  phone_number: '+919845012345',
                   created_time: 123456789,
                 },
               },

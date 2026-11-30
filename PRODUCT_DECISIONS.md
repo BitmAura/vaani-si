@@ -2,12 +2,17 @@
 
 One product. Two engines. One login. Menu follows payment.
 
-## Plans
+## Plans (locked 2026-11-22 — founder: affordable GEO)
 - FREE: Home, Billing, Settings. No fake calls, invoices, or gateway-online.
-- VOICE_STARTER (4999): Home, AI employee, Calls, Leads, Appointments, industry ops, Knowledge. No AI search. No Meta campaigns.
-- VOICE_GROWTH (14999): Starter + Campaigns. No AI search.
-- GEO (9999): Home, Knowledge, AI search, Billing, Settings. No dialer.
-- BUNDLE (19999): Voice Growth + AI search.
+- VOICE_STARTER (₹4,999): **AI Employee** — Calls, Leads, Appointments, industry ops, Knowledge. No AI search. No Meta campaigns.
+- VOICE_GROWTH (₹14,999): AI Employee + Campaigns / Meta autodial. No AI search.
+- GEO_SHIELD (₹2,999): **Search Assist** — Schema.org + `/llms.txt` shield only. No dialer.
+- BUNDLE (₹16,999): Voice Growth AI Employee + GEO Search Assist (save vs ₹17,998 separate).
+
+### Naming (do not blur)
+- Voice product = **AI Employee** (receptionist / telecaller that works the phone).
+- GEO product = **Search Assist / Shield** (helps AI engines cite the business — not a phone employee).
+- Never call GEO an “employee.” Never call Voice a “plugin.”
 
 ## Industry
 - HEALTHCARE / DENTAL: Doctors roster. Persona Kavya.
@@ -32,9 +37,10 @@ One product. Two engines. One login. Menu follows payment.
 - Marketing HTML: edit `build-all-pages.mjs` (+ `generator.mjs`), then `node apps/web/build-all-pages.mjs`.
 
 ## Launch order
-1. Razorpay live + GEO onboard for first clinic.
-2. One Kavya call for Punarvaas.
-3. Bundle sell.
+1. ~~API live~~ — monorepo deploy at **https://vaani-si.vercel.app** (GEO bundle via `scripts/bundle-geo-api.mjs`). Old `vaani-si-web` static site still 404s `/api/*` — point traffic / domain here.
+2. Razorpay live (`rzp_live_*`) on this Vercel project + GEO Search Assist onboard at ₹2,999 for first clinic.
+3. One Kavya AI Employee call for Punarvaas.
+4. Bundle sell (Employee + Search Assist ₹16,999).
 
 ## Code-complete as of 2026-11-05 (evening)
 
@@ -46,7 +52,7 @@ One product. Two engines. One login. Menu follows payment.
 - Homepage claim modal opens Razorpay Checkout or “slug still locked” — never fake activate.
 - Contact form posts to `POST /api/contact` (logged inquiry; optional founder WhatsApp).
 - Footer Privacy / Terms / Telemetry → `/security#privacy|terms|telemetry`.
-- Bundle stale ₹21,999 → ₹19,999 on campaigns/new.
+- Bundle price locked at ₹16,999 (Voice Growth + GEO Search Assist).
 - Console WhatsApp slip defaults to PENDING.
 
 ### Still needs your secrets (cannot finish in code)

@@ -3,7 +3,7 @@
  * 
  * Top 0.1% Global Test Engineering Rigor:
  * 1. Security & Penetration Testing (Path Traversal, Kill-Switch, Secret Leakage, Auth Bypass)
- * 2. Pricing & Commercial Billing Verification (₹4,999/mo Founder Rate Integrity)
+ * 2. Pricing & Commercial Billing Verification (₹2,999/mo GEO Search Assist)
  * 3. Fuzzing & Boundary Testing (Malformed Phones, Zero-Byte Audio, Odd Byte Audio, Memory Bounded Buffer)
  * 4. Multilingual & Regional Vernacular Detection (Kannada Unicode, Kanglish, Hindi, Telugu, Code-Switching)
  * 5. High-Concurrency & Stress Ingestion (Simultaneous Requests, Race Condition Safety)
@@ -18,6 +18,7 @@ import { LLMConversationalService } from '../llm-service.js';
 import { KannadaFillerEngine } from '../kannada-fillers.js';
 import { AudioConversationPipeline } from '../audio-pipeline.js';
 import { GEO_SHIELD_MONTHLY_INR, GEO_SHIELD_AMOUNT_PAISE } from '../routes/geo.js';
+import { getGeoProfile, saveGeoProfile } from '../geo-profile-store.js';
 
 describe('BRUTAL ADVERSARIAL AUDIT — TOP 0.1% TEST SUITE', () => {
   let server: FastifyInstance;
@@ -93,7 +94,7 @@ describe('BRUTAL ADVERSARIAL AUDIT — TOP 0.1% TEST SUITE', () => {
         url: '/api/geo/punarvaas/llms.txt',
       });
       expect(res4.statusCode).toBe(403);
-      expect(res4.payload).toContain('₹4,999');
+      expect(res4.payload).toContain('₹2,999');
 
       // Re-activate for downstream tests
       await server.inject({
@@ -132,13 +133,13 @@ describe('BRUTAL ADVERSARIAL AUDIT — TOP 0.1% TEST SUITE', () => {
   // ============================================================================
   // SUITE 2: PRICING INTEGRITY & BILLING ENTITLEMENT VERIFICATION
   // ============================================================================
-  describe('2. Pricing & Commercial Billing Verification (₹4,999/mo Founder Rate)', () => {
-    it('PRICE-01: Constant GEO_SHIELD_MONTHLY_INR is exactly ₹4,999 and 499900 paise', () => {
-      expect(GEO_SHIELD_MONTHLY_INR).toBe(4999);
-      expect(GEO_SHIELD_AMOUNT_PAISE).toBe(499900);
+  describe('2. Pricing & Commercial Billing Verification (₹2,999/mo GEO Search Assist)', () => {
+    it('PRICE-01: Constant GEO_SHIELD_MONTHLY_INR is exactly ₹2,999 and 299900 paise', () => {
+      expect(GEO_SHIELD_MONTHLY_INR).toBe(2999);
+      expect(GEO_SHIELD_AMOUNT_PAISE).toBe(299900);
     });
 
-    it('PRICE-02: Checkout endpoint returns ₹4,999 amountInr and 499900 paise', async () => {
+    it('PRICE-02: Checkout endpoint returns ₹2,999 amountInr and 299900 paise', async () => {
       const res = await server.inject({
         method: 'POST',
         url: '/api/geo/punarvaas/checkout',
@@ -155,11 +156,11 @@ describe('BRUTAL ADVERSARIAL AUDIT — TOP 0.1% TEST SUITE', () => {
       if (body.alreadyActive) {
         expect(body.slug).toBe('punarvaas');
       } else {
-        expect(body.amountInr).toBe(4999);
+        expect(body.amountInr).toBe(2999);
       }
     });
 
-    it('PRICE-03: Unpaid activation attempt fails closed with ₹4,999 requirement', async () => {
+    it('PRICE-03: Unpaid activation attempt fails closed with ₹2,999 requirement', async () => {
       // 1. Extract prospective entity into PENDING_PAYMENT state
       await server.inject({
         method: 'POST',
@@ -201,7 +202,7 @@ describe('BRUTAL ADVERSARIAL AUDIT — TOP 0.1% TEST SUITE', () => {
       expect(res.statusCode).toBe(402);
       const body = JSON.parse(res.payload);
       expect(body.error).toBe('PAYMENT_REQUIRED');
-      expect(body.message).toContain('₹4,999');
+      expect(body.message).toContain('₹2,999');
     });
   });
 
@@ -342,6 +343,10 @@ describe('BRUTAL ADVERSARIAL AUDIT — TOP 0.1% TEST SUITE', () => {
   // ============================================================================
   describe('5. High-Concurrency & Stress Ingestion', () => {
     it('CONC-01: Serves 20 concurrent requests to /loader.js in sub-50ms with zero errors', async () => {
+      const punarvaas = getGeoProfile('punarvaas');
+      if (punarvaas) {
+        saveGeoProfile({ ...punarvaas, subscriptionStatus: 'ACTIVE', geoEnabled: true });
+      }
       const requests = Array.from({ length: 20 }).map(() =>
         server.inject({
           method: 'GET',

@@ -27,6 +27,8 @@ import { globalInvoiceGenerator } from '@vanni/billing';
 const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || (process.env.NODE_ENV !== 'production' ? 'whsec_vanni_test_secret_123' : '');
 
 let activeBillingProvider: IBillingProvider = resolveBillingProvider();
+// orgId -> planId of the checkout this org opened (server-side source of truth for verify)
+const pendingCheckoutPlans = new Map<string, string>();
 
 export function setBillingProvider(provider: IBillingProvider) {
   activeBillingProvider = provider;
@@ -68,7 +70,8 @@ export async function registerBillingRoutes(fastify: FastifyInstance) {
       const { tenantId: orgId } = requireTenantContext(req);
       const sub = await globalDb.getSubscription(orgId);
       if (!sub) {
-        const isDemo = orgId.includes('demo') || process.env.ALLOW_DEMO_ACCOUNTS === 'true' || process.env.NODE_ENV !== 'production';
+        // Real orgs never get a fabricated ACTIVE plan in production, even if ALLOW_DEMO_ACCOUNTS is set.
+        const isDemo = process.env.NODE_ENV !== 'production' || orgId.startsWith('demo');
         if (isDemo) {
           const fallbackSub = {
             id: `sub_${orgId}`,
@@ -201,6 +204,8 @@ export async function registerBillingRoutes(fastify: FastifyInstance) {
     };
 
     await globalDb.saveSubscription(subscriptionRecord);
+    // Remember which plan THIS org is paying for; verify() activates this, never a client-sent planId.
+    pendingCheckoutPlans.set(orgId, plan.id);
 
     await globalDb.saveSubscriptionEvent({
       id: `se_${Date.now()}`,
@@ -300,8 +305,34 @@ export async function registerBillingRoutes(fastify: FastifyInstance) {
     }
 
     const sub = await globalDb.getSubscription(orgId);
+    // Bind proof to THIS org's checkout — reject foreign subscription/order ids
+    const expectedProviderId = sub?.providerSubscriptionId || '';
+    const presentedProviderId = body.razorpay_subscription_id || body.razorpay_order_id || '';
+    if (
+      process.env.NODE_ENV === 'production' &&
+      expectedProviderId &&
+      presentedProviderId &&
+      presentedProviderId !== expectedProviderId
+    ) {
+      return reply.status(402).send({
+        success: false,
+        error: 'CHECKOUT_MISMATCH',
+        message: 'Payment proof does not match this organization\'s open checkout. Complete checkout again.',
+      });
+    }
+    if (process.env.NODE_ENV === 'production' && !expectedProviderId && !body.razorpay_payment_id) {
+      return reply.status(402).send({
+        success: false,
+        error: 'NO_OPEN_CHECKOUT',
+        message: 'Start checkout for this organization before verifying payment.',
+      });
+    }
+
     const now = new Date().toISOString();
-    const targetPlanId = body.planId || sub?.planId || 'plan_starter';
+    // Plan comes from the server-side checkout record, never from the client body.
+    const targetPlanId = pendingCheckoutPlans.get(orgId) || sub?.planId ||
+      (process.env.NODE_ENV !== 'production' ? body.planId : undefined) || 'plan_starter';
+    pendingCheckoutPlans.delete(orgId);
     const plan = await globalDb.getPlanById(targetPlanId);
 
     const activatedSub: SubscriptionDTO = {
@@ -526,7 +557,7 @@ export async function registerBillingRoutes(fastify: FastifyInstance) {
     }
 
     const signature = (req.headers['x-razorpay-signature'] as string) || '';
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    const rawBody = (req as any).rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
 
     const isValid = activeBillingProvider.verifyWebhookSignature({
       rawBody,

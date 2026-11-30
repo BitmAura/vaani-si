@@ -9,75 +9,37 @@
  * - GET    /api/geo/:slug/status    - Entitlements, embed snippet, and AI readiness score
  * - POST   /api/geo/:slug/toggle    - Independent toggle for geoEnabled vs voiceEnabled (Kill-Switch)
  * - GET    /api/geo/demos           - List of pre-seeded industry demo entities (Punarvaas, etc.)
- * - POST   /api/geo/:slug/checkout  - Create Razorpay order for ₹4,999 GEO Shield (or lead-capture if unconfigured)
+ * - POST   /api/geo/:slug/checkout  - Create Razorpay order for ₹2,999 GEO Search Assist (or lead-capture if unconfigured)
  * - POST   /api/geo/:slug/activate  - Verify Razorpay HMAC and reveal embed slug
  */
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import crypto from 'node:crypto';
-import { globalDb } from '@vanni/database';
 import { getSessionFromRequest } from '../http-auth.js';
+import {
+  fetchGeoProfileFromSupabase,
+  getGeoProfile,
+  hydrateGeoProfilesFromSupabase,
+  initGeoProfileStore,
+  listGeoProfiles,
+  saveGeoProfile,
+} from '../geo-profile-store.js';
+import type { GeoEntityProfile } from '../geo-types.js';
 
-/** Product catalog (AGENTS.md §4). Founder launch rate for AEO/GEO Shield. */
-export const GEO_SHIELD_MONTHLY_INR = 4999;
+export type {
+  GeoDoctorOrTeamMember,
+  GeoServiceItem,
+  GeoFAQItem,
+  GeoEntityProfile,
+} from '../geo-types.js';
+
+/** Product catalog (PRODUCT_DECISIONS.md). GEO Search Assist — affordable ₹2,999/mo. */
+export const GEO_SHIELD_MONTHLY_INR = 2999;
 export const GEO_SHIELD_AMOUNT_PAISE = GEO_SHIELD_MONTHLY_INR * 100;
+const GEO_SHIELD_PRICE_LABEL = `₹${GEO_SHIELD_MONTHLY_INR.toLocaleString('en-IN')}`;
 
-export interface GeoDoctorOrTeamMember {
-  name: string;
-  role: string;
-  qualification?: string;
-  specialization?: string;
-}
-
-export interface GeoServiceItem {
-  name: string;
-  description: string;
-  priceRange?: string;
-}
-
-export interface GeoFAQItem {
-  question: string;
-  answer: string;
-}
-
-export interface GeoEntityProfile {
-  id: string;
-  slug: string;
-  name: string;
-  industry: 'HEALTHCARE' | 'REAL_ESTATE' | 'DENTAL' | 'HOSPITALITY' | 'AUTOMOTIVE' | 'EDUCATION' | 'WELLNESS' | 'LEGAL' | 'AGENCY' | 'GENERAL';
-  tagline: string;
-  description: string;
-  url: string;
-  telephone: string;
-  address: {
-    street: string;
-    locality: string;
-    city: string;
-    state: string;
-    postalCode: string;
-    country: string;
-  };
-  openingHours: string;
-  priceRange: string;
-  doctorsOrTeam: GeoDoctorOrTeamMember[];
-  services: GeoServiceItem[];
-  faqs: GeoFAQItem[];
-  geoEnabled: boolean;
-  voiceEnabled: boolean;
-  subscriptionStatus: 'ACTIVE' | 'PAST_DUE' | 'CANCELLED' | 'TRIAL' | 'PENDING_PAYMENT';
-  updatedAt: string;
-  pendingCheckout?: {
-    orderId: string;
-    amountPaise: number;
-    createdAt: string;
-    name?: string;
-    email?: string;
-    phone?: string;
-  };
-}
-
-// In-memory + persistent fallback registry for GEO profiles
-const GEO_PROFILES: Map<string, GeoEntityProfile> = new Map();
+/** Demo seed slugs — public demos list is limited to these (no customer PII). */
+const SEED_DEMO_SLUGS = new Set(['punarvaas', 'apollo-clinic', 'ballari-layouts', 'apex-agency']);
 
 // Pre-seeded Gold Standard Reference Entities
 const SEED_GEO_PROFILES: GeoEntityProfile[] = [
@@ -119,7 +81,7 @@ const SEED_GEO_PROFILES: GeoEntityProfile[] = [
     ],
     geoEnabled: true,
     voiceEnabled: true,
-    subscriptionStatus: 'ACTIVE',
+    subscriptionStatus: 'PENDING_PAYMENT', // seed: not paid until Razorpay /activate confirms
     updatedAt: new Date().toISOString()
   },
   {
@@ -157,7 +119,7 @@ const SEED_GEO_PROFILES: GeoEntityProfile[] = [
     ],
     geoEnabled: true,
     voiceEnabled: true,
-    subscriptionStatus: 'ACTIVE',
+    subscriptionStatus: 'PENDING_PAYMENT', // seed: not paid until Razorpay /activate confirms
     updatedAt: new Date().toISOString()
   },
   {
@@ -193,7 +155,7 @@ const SEED_GEO_PROFILES: GeoEntityProfile[] = [
     ],
     geoEnabled: true,
     voiceEnabled: true,
-    subscriptionStatus: 'ACTIVE',
+    subscriptionStatus: 'PENDING_PAYMENT', // seed: not paid until Razorpay /activate confirms
     updatedAt: new Date().toISOString()
   },
   {
@@ -227,15 +189,13 @@ const SEED_GEO_PROFILES: GeoEntityProfile[] = [
     ],
     geoEnabled: true,
     voiceEnabled: true,
-    subscriptionStatus: 'ACTIVE',
+    subscriptionStatus: 'PENDING_PAYMENT', // seed: not paid until Razorpay /activate confirms
     updatedAt: new Date().toISOString()
   }
 ];
 
-// Initialize seed profiles
-for (const p of SEED_GEO_PROFILES) {
-  GEO_PROFILES.set(p.slug, p);
-}
+// Seed baselines, then overlay durable file / Supabase so paid state survives restart
+initGeoProfileStore(SEED_GEO_PROFILES);
 
 /**
  * Builds Schema.org JSON-LD tailored strictly to the entity\'s industry
@@ -555,8 +515,13 @@ function isPrivateHost(hostname: string): boolean {
   return false;
 }
 
+async function resolveGeoProfile(slug: string) {
+  return getGeoProfile(slug) || (await fetchGeoProfileFromSupabase(slug));
+}
+
 export async function registerGeoRoutes(fastify: FastifyInstance) {
-  
+  await hydrateGeoProfilesFromSupabase();
+
   // 1. URL Entity Extractor & Generator
   fastify.post('/api/geo/extract', async (req: FastifyRequest, reply: FastifyReply) => {
     try {
@@ -583,7 +548,31 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
       const suppliedAddress = readRealAddress(body?.address);
 
       // Check if already in registry
-      let profile = GEO_PROFILES.get(generatedSlug);
+      let profile = await resolveGeoProfile(generatedSlug);
+
+      // Paid or checkout-bound profiles cannot be overwritten by anonymous extract
+      if (profile) {
+        const paid = profile.geoEnabled && profile.subscriptionStatus === 'ACTIVE';
+        const checkoutBound = Boolean(profile.pendingCheckout?.orderId?.startsWith('order_'));
+        if (paid || checkoutBound) {
+          const session = getSessionFromRequest(req);
+          const owns =
+            session?.userId &&
+            profile.organizationId &&
+            session.activeOrganizationId === profile.organizationId &&
+            (session.activeRole === 'OWNER' || session.activeRole === 'ADMIN');
+          if (!owns) {
+            return reply.status(409).send({
+              error: 'PROFILE_LOCKED',
+              message: paid
+                ? 'This slug is an active paid GEO shield. Sign in as the owning org admin to edit, or use a different slug.'
+                : 'This slug has an open Razorpay checkout. Complete payment or use a different slug.',
+              paymentRequired: !paid,
+              subscriptionStatus: profile.subscriptionStatus,
+            });
+          }
+        }
+      }
 
       if (!profile) {
         // Publishing requires caller-supplied identity. Title and meta description
@@ -667,7 +656,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
           updatedAt: new Date().toISOString()
         };
 
-        GEO_PROFILES.set(generatedSlug, profile);
+        saveGeoProfile(profile);
       }
 
       if (!profile) {
@@ -686,7 +675,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
       if (typeof body.openingHours === 'string') profile.openingHours = body.openingHours.trim();
       if (typeof body.priceRange === 'string') profile.priceRange = body.priceRange.trim();
       profile.updatedAt = new Date().toISOString();
-      GEO_PROFILES.set(generatedSlug, profile);
+      saveGeoProfile(profile);
 
       const paid = profile.geoEnabled && profile.subscriptionStatus === 'ACTIVE';
       if (!paid) {
@@ -726,7 +715,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
   // 2. Dynamic Hosted Schema Loader (<script> for WordPress header)
   fastify.get('/api/geo/:slug/loader.js', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.type('application/javascript').send('/* [VAANI GEO] Entity Not Found */');
@@ -736,7 +725,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     if (!profile.geoEnabled || profile.subscriptionStatus !== 'ACTIVE') {
       return reply.type('application/javascript').send(`
 /* [VAANI GEO] Service Suspended or Deactivated for '${slug}'. */
-/* An active monthly retainer of ₹4,999 is required to activate live AI search ranking. */
+/* An active monthly retainer of ₹2,999 is required to activate live AI search feeds. */
 /* Visit https://vanni.ai to complete checkout and unlock your live AI Knowledge feed. */
 `);
     }
@@ -771,7 +760,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
   // 3. Standard /llms.txt feed for AI Bots (ChatGPT, Claude, Perplexity)
   fastify.get('/api/geo/:slug/llms.txt', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send('Entity Not Found');
@@ -779,7 +768,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
 
     // KILL SWITCH & PAYMENT GATE: If unpaid or disabled, refuse service
     if (!profile.geoEnabled || profile.subscriptionStatus !== 'ACTIVE') {
-      return reply.status(403).send('# 403 Forbidden\n\nVAANI Generative Engine Optimization requires an active monthly retainer of ₹4,999 for this entity.');
+      return reply.status(403).send(`# 403 Forbidden\n\nVAANI Generative Engine Optimization requires an active monthly retainer of ${GEO_SHIELD_PRICE_LABEL} for this entity.`);
     }
 
     const host = req.headers.host || 'localhost:4000';
@@ -796,14 +785,14 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
   // 3b. Comprehensive /llms-full.txt deep feed (Answer.ai / Perplexity / Claude standard)
   fastify.get('/api/geo/:slug/llms-full.txt', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send('Entity Not Found');
     }
 
     if (!profile.geoEnabled || profile.subscriptionStatus !== 'ACTIVE') {
-      return reply.status(403).send('# 403 Forbidden\n\nVAANI Generative Engine Optimization requires an active monthly retainer of ₹4,999 for this entity.');
+      return reply.status(403).send(`# 403 Forbidden\n\nVAANI Generative Engine Optimization requires an active monthly retainer of ${GEO_SHIELD_PRICE_LABEL} for this entity.`);
     }
 
     const host = req.headers.host || 'localhost:4000';
@@ -820,14 +809,14 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
   // 4. Raw JSON-LD Schema Endpoint
   fastify.get('/api/geo/:slug/schema.json', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send({ error: 'Entity not found' });
     }
 
     if (!profile.geoEnabled || profile.subscriptionStatus !== 'ACTIVE') {
-      return reply.status(403).send({ error: 'GEO subscription inactive', message: 'Active monthly retainer of ₹4,999 required.' });
+      return reply.status(403).send({ error: 'GEO subscription inactive', message: `Active monthly retainer of ${GEO_SHIELD_PRICE_LABEL} required.` });
     }
 
     const host = req.headers.host || 'localhost:4000';
@@ -847,7 +836,8 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     const killSecret = process.env.GEO_KILL_SWITCH_SECRET || '';
     const authHeader = req.headers.authorization;
     const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const provided = String(req.headers['x-vanni-kill-switch'] || bearerToken || body?.killSwitchSecret || '');
+    // Kill-switch secret only via header or Bearer — never JSON body
+    const provided = String(req.headers['x-vanni-kill-switch'] || bearerToken || '');
     let killOk = false;
     if (killSecret && provided && killSecret.length === provided.length) {
       try {
@@ -863,6 +853,12 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
       });
     }
 
+    const profile = await resolveGeoProfile(slug);
+
+    if (!profile) {
+      return reply.status(404).send({ error: 'Entity not found' });
+    }
+
     if (session?.userId && !killOk) {
       const isPrivileged = session.activeRole === 'OWNER' || session.activeRole === 'ADMIN';
       if (!isPrivileged) {
@@ -871,12 +867,20 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
           message: 'Admin or Owner privileges required to toggle GEO entitlements.',
         });
       }
-    }
-
-    const profile = GEO_PROFILES.get(slug);
-
-    if (!profile) {
-      return reply.status(404).send({ error: 'Entity not found' });
+      // Tenant scope: owning org only. Seed demos (no org) require kill-switch secret.
+      if (profile.organizationId) {
+        if (session.activeOrganizationId !== profile.organizationId) {
+          return reply.status(403).send({
+            error: 'FORBIDDEN',
+            message: 'This GEO profile belongs to another organization.',
+          });
+        }
+      } else if (!SEED_DEMO_SLUGS.has(slug)) {
+        return reply.status(403).send({
+          error: 'FORBIDDEN',
+          message: 'Unclaimed GEO profiles can only be toggled with the kill-switch secret.',
+        });
+      }
     }
 
     if (typeof body.geoEnabled === 'boolean') {
@@ -888,7 +892,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     // subscriptionStatus is payment-gated via /activate only — ignore body attempts
 
     profile.updatedAt = new Date().toISOString();
-    GEO_PROFILES.set(slug, profile);
+    saveGeoProfile(profile);
 
     return reply.status(200).send({
       success: true,
@@ -903,7 +907,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
   // 6. Status & Readiness Score
   fastify.get('/api/geo/:slug/status', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send({ error: 'Entity not found' });
@@ -944,24 +948,25 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     });
   });
 
-  // 7. List Available Seed Demos
+  // 7. List Available Seed Demos (seed slugs only — no customer telephones)
   fastify.get('/api/geo/demos', async (_req: FastifyRequest, reply: FastifyReply) => {
-    const list = Array.from(GEO_PROFILES.values()).map(p => ({
-      slug: p.slug,
-      name: p.name,
-      industry: p.industry,
-      tagline: p.tagline,
-      telephone: p.telephone,
-      geoEnabled: p.geoEnabled,
-      voiceEnabled: p.voiceEnabled
-    }));
+    const list = listGeoProfiles()
+      .filter((p) => SEED_DEMO_SLUGS.has(p.slug))
+      .map((p) => ({
+        slug: p.slug,
+        name: p.name,
+        industry: p.industry,
+        tagline: p.tagline,
+        geoEnabled: p.geoEnabled,
+        voiceEnabled: p.voiceEnabled,
+      }));
     return reply.status(200).send({ demos: list });
   });
 
   // 8. Generate Instant AI Readiness & Competitor Gap Audit Report for Registered Entity
   fastify.get('/api/geo/:slug/audit', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send({ error: 'Entity not found' });
@@ -1013,8 +1018,8 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
         },
       ],
       competitorComparison: {
-        aiVisibilityRanking: profile.geoEnabled ? 'Top 3 (Verified Recommend)' : 'Below Fold / Uncited',
-        citationRisk: profile.geoEnabled ? 'Low (Protected Entity)' : 'Severe (Competitors stealing AI recommendations)',
+        aiVisibilityRanking: profile.geoEnabled ? 'Structured feeds live (Schema.org + /llms.txt)' : 'Below Fold / Uncited',
+        citationRisk: profile.geoEnabled ? 'Low (verified entity feeds)' : 'High (aggregators dominate AI answers)',
       },
       paymentRequired: !paidAudit,
       // Paywall: never reveal embed slug / CDN URLs before ACTIVE payment
@@ -1063,17 +1068,17 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     const isPunarvaas = cleanUrl.includes('punarvaas') || businessName.toLowerCase().includes('punarvaas');
     
     // Check if existing profile matches
-    let matchedProfile = Array.from(GEO_PROFILES.values()).find(p => 
+    let matchedProfile = listGeoProfiles().find(p => 
       cleanUrl.includes(p.slug) || 
       (p.url && cleanUrl.includes(new URL(p.url).hostname.replace('www.', ''))) ||
       p.name.toLowerCase() === businessName.toLowerCase()
     );
 
     if (isPunarvaas && !matchedProfile) {
-      matchedProfile = GEO_PROFILES.get('punarvaas');
+      matchedProfile = getGeoProfile('punarvaas');
     }
 
-    if (matchedProfile && matchedProfile.geoEnabled) {
+    if (matchedProfile && matchedProfile.geoEnabled && matchedProfile.subscriptionStatus === 'ACTIVE') {
       return reply.status(200).send({
         success: true,
         audit: {
@@ -1081,12 +1086,14 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
           targetUrl: matchedProfile.url,
           city: matchedProfile.address.city,
           industry: matchedProfile.industry,
-          currentScore: 98,
-          projectedScore: 98,
+          // No score until a real measurement exists (PRODUCT_DECISIONS honesty rules)
+          currentScore: null,
+          projectedScore: null,
+          scoreStatus: 'PENDING_MEASUREMENT',
           isShielded: true,
-          statusBadge: 'SHIELD ACTIVE · TOP 3 RECOMMENDATION',
+          statusBadge: 'SHIELD ACTIVE · STRUCTURED FEEDS LIVE',
           grade: 'OPTIMIZED',
-          summary: `${matchedProfile.name} is fully syndicated across ChatGPT, Claude, Perplexity, and Google AI Overviews with verified ${matchedProfile.industry.toLowerCase()} knowledge graphs and active /llms.txt manifests.`,
+          summary: `${matchedProfile.name} has live Schema.org and /llms.txt feeds for ChatGPT, Claude, Perplexity, and Google AI Overviews with verified ${matchedProfile.industry.toLowerCase()} knowledge graphs.`,
           findings: [
             {
               title: '1. Machine /llms.txt Manifest',
@@ -1107,10 +1114,10 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
               detail: 'Direct patient and customer appointments captured without paying third-party lead tolls.'
             },
             {
-              title: '4. AI Search Ranking',
-              status: '#1 TOP RANK',
+              title: '4. AI Search Feeds',
+              status: 'FEEDS LIVE',
               isPositive: true,
-              detail: `Ranked in top 3 recommended ${matchedProfile.industry.toLowerCase()} providers across conversational search in ${matchedProfile.address.city}.`
+              detail: `Verified ${matchedProfile.industry.toLowerCase()} entity feeds are published for conversational search in ${matchedProfile.address.city}.`
             }
           ]
         }
@@ -1151,12 +1158,13 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
         targetUrl,
         city,
         industry,
-        currentScore: 25,
-        projectedScore: 95,
+        currentScore: null,
+        projectedScore: null,
+        scoreStatus: 'PENDING_MEASUREMENT',
         grade: 'AT_RISK_OF_DISINTERMEDIATION',
         summary: `When prospective clients search for "${industry.toLowerCase()} in ${city}" on ChatGPT or Perplexity, ${businessName} is currently missing structured entity citations.`,
         findings,
-        estimatedLostQueriesPerMonth: '450 - 1,200',
+        estimatedLostQueriesPerMonth: null,
         prescribedRemedy: {
           step1: 'Deploy VAANI AEO & GEO Engine 1-line script',
           step2: 'Instant /llms.txt vector ingestion across OpenAI and Perplexity indexers',
@@ -1171,7 +1179,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
   fastify.post('/api/geo/:slug/checkout', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
     const body = (req.body || {}) as { name?: string; email?: string; phone?: string };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send({
@@ -1206,7 +1214,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
       phone: body.phone?.trim() || profile.pendingCheckout?.phone || profile.telephone,
     };
     profile.updatedAt = new Date().toISOString();
-    GEO_PROFILES.set(slug, profile);
+    saveGeoProfile(profile);
 
     if (!configured) {
       fastify.log.info(
@@ -1262,7 +1270,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
         phone: body.phone?.trim() || profile.telephone,
       };
       profile.updatedAt = new Date().toISOString();
-      GEO_PROFILES.set(slug, profile);
+      saveGeoProfile(profile);
 
       return reply.status(200).send({
         success: true,
@@ -1286,7 +1294,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     }
   });
 
-  // 11. Activate Entity after verified ₹4,999 Razorpay payment
+  // 11. Activate Entity after verified ₹2,999 Razorpay payment
   fastify.post('/api/geo/:slug/activate', async (req: FastifyRequest, reply: FastifyReply) => {
     const { slug } = req.params as { slug: string };
     const body = (req.body || {}) as {
@@ -1296,7 +1304,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
       razorpay_order_id?: string;
       razorpay_signature?: string;
     };
-    const profile = GEO_PROFILES.get(slug);
+    const profile = await resolveGeoProfile(slug);
 
     if (!profile) {
       return reply.status(404).send({ error: 'Entity not found' });
@@ -1332,8 +1340,12 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
     profile.geoEnabled = true;
     profile.subscriptionStatus = 'ACTIVE';
     profile.pendingCheckout = undefined;
+    const activateSession = getSessionFromRequest(req);
+    if (activateSession?.activeOrganizationId && !profile.organizationId) {
+      profile.organizationId = activateSession.activeOrganizationId;
+    }
     profile.updatedAt = new Date().toISOString();
-    GEO_PROFILES.set(slug, profile);
+    saveGeoProfile(profile);
 
     const host = req.headers.host || 'localhost:4000';
     const protocol = req.headers['x-forwarded-proto'] || 'http';
@@ -1341,7 +1353,7 @@ export async function registerGeoRoutes(fastify: FastifyInstance) {
 
     return reply.status(200).send({
       success: true,
-      message: 'Payment of ₹4,999 confirmed. AI Search Shield activated successfully.',
+      message: `Payment of ${GEO_SHIELD_PRICE_LABEL} confirmed. AI Search Shield activated successfully.`,
       slug: profile.slug,
       embedSnippet: `<script src="${origin}/api/geo/${profile.slug}/loader.js" async></script>`,
       urls: {

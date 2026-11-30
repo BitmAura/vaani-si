@@ -23,11 +23,12 @@
   by injecting verified Schema.org graphs    Converses in Kannada + Kanglish. Books
   and /llms.txt feeds via a 1-line script.   appointments, qualifies leads, dispatches
                                              WhatsApp dossiers. Zero human cost.
-  Price: ₹9,999/month per client             Price: ₹14,999/month per client workspace
+  Price: ₹2,999/month per client             Price: ₹14,999/month per client workspace
+  (GEO Search Assist)                        (AI Voice Employee)
 
-  ══════════════════════════════════════════════════════════════
-  COMBINED BUNDLE: ₹19,999/month = GEO Shield + Voice AI Employee
-  (Save ₹5,000/month vs buying separately)
+ ══════════════════════════════════════════════════════════════
+ COMBINED BUNDLE: ₹16,999/month = GEO Search Assist + Voice AI Employee
+ (Save ₹1,000/month vs buying separately)
 ```
 
 **These two engines are NOT separate products. They are two modules of ONE product.**
@@ -45,7 +46,7 @@
 
 **How VANNI makes them money:**
 - They become VANNI resellers (white-label the platform)
-- They add ₹9,999–14,999/month AI automation on top of their ad retainer
+- They add ₹2,999–14,999/month AI automation on top of their ad retainer
 - VANNI charges agency ₹5,000/month base + ₹2/min voice usage
 - Agency marks up to ₹15,000–20,000/month → 80%+ margin
 - They now OWN the client's lead conversion. Client can never fire them.
@@ -168,7 +169,7 @@ Kill-Switch (Agency Retention):
 - `POST /api/geo/extract` — Scrapes and extracts entity data from any URL
 
 **Paywall rule (NEVER VIOLATE):**
-The embed slug is ONLY revealed after confirmed Razorpay payment of ₹9,999.
+The embed slug is ONLY revealed after confirmed Razorpay payment of ₹2,999.
 No payment → no slug → no script → no protection.
 This is enforced in `routes/geo.ts` `subscriptionStatus` check.
 
@@ -252,10 +253,10 @@ Agency Owner logs in → sees ALL their client businesses in one dropdown
 
 | Tier | Monthly Price | What's Included |
 | :--- | :--- | :--- |
-| **Voice Starter** | **₹4,999/mo** | 1 AI Employee, 600 minutes, Kannada + Kanglish + English, call recordings, ₹2.50/extra min |
-| **AEO & GEO Shield** | **₹9,999/mo** | #1 AI ranking on ChatGPT/Perplexity, 1-line script, Schema.org + `/llms.txt`, kill-switch, 30-day MBG |
-| **Voice AI Growth** | **₹14,999/mo** | 3 AI Employees, 2,500 minutes, sub-15s Meta autodialer, calendar booking, WhatsApp sync, ₹2.20/extra min |
-| **Complete Bundle** | **₹19,999/mo** | Voice Growth + GEO Shield (saves ₹5,000/mo) |
+| **Voice Starter (AI Employee)** | **₹4,999/mo** | 1 AI Employee, 600 minutes, Kannada + Kanglish + English, call recordings, ₹2.50/extra min |
+| **GEO Search Assist** | **₹2,999/mo** | Schema.org + `/llms.txt` shield, 1-line script, kill-switch (affordable SME entry; was ₹9,999) |
+| **Voice AI Growth (AI Employee)** | **₹14,999/mo** | 3 AI Employees, 2,500 minutes, Meta autodialer, calendar booking, WhatsApp sync, ₹2.20/extra min |
+| **Complete Bundle** | **₹16,999/mo** | Voice Growth Employee + GEO Search Assist |
 
 **Agency reseller economics:**
 - VANNI charges agency: ₹5,000/mo base + ₹2/min
@@ -350,7 +351,7 @@ Documents uploaded per client:
 ✅ Complete GEO engine with multi-industry Schema.org generation
 ✅ `/api/geo/*` endpoints (loader.js, llms.txt, schema.json, status, toggle, audit, extract)
 ✅ Free AI audit scanner on homepage (24/100 unshielded → 98/100 shielded)
-✅ ₹9,999 Razorpay paywall (slug NOT revealed before payment)
+✅ ₹2,999 Razorpay paywall (slug NOT revealed before payment)
 ✅ Marketing website with 14 pages on Vercel
 ✅ Agency multi-client dashboard
 ✅ Audio conversation pipeline (STT → LLM → TTS with Kannada fillers)
@@ -385,7 +386,7 @@ Documents uploaded per client:
 
 ## 11. NON-NEGOTIABLE ENGINEERING RULES
 
-1. **NEVER expose the GEO embed slug before a confirmed ₹9,999 payment** — this is the paywall. Violating this is business loss.
+1. **NEVER expose the GEO embed slug before a confirmed ₹2,999 payment** — this is the paywall. Violating this is business loss.
 2. **NEVER cross tenant data boundaries** — every DB query must filter by `organization_id`.
 3. **NEVER replace the marketing HTML directly** — always edit `build-all-pages.mjs` and run `node apps/web/build-all-pages.mjs` to regenerate.
 4. **NEVER add Python dependencies** — the stack is 100% TypeScript/Node.js.
@@ -403,7 +404,7 @@ Documents uploaded per client:
 The biggest engineering mistake that kills startups is building features nobody has paid for yet.
 
 **The current priority is NOT building new features.** It is:
-1. Making Razorpay live so the first ₹9,999 can be collected
+1. Making Razorpay live so the first ₹2,999 can be collected
 2. Making the GEO onboarding flow seamless end-to-end
 3. Connecting voice API keys so the first demo call can be made
 
@@ -508,7 +509,7 @@ npx tsc --noEmit
 node apps/web/build-all-pages.mjs
 
 # Check what's deployed
-curl https://vaani-si-web.vercel.app/api/geo/punarvaas/llms.txt
+curl https://vaani-si.vercel.app/api/geo/punarvaas/llms.txt
 ```
 
 ---

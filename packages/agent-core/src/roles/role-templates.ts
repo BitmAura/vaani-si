@@ -234,7 +234,7 @@ export function getRoleDefaults(
       destinationType: isHealthcare ? 'RECEPTION' : 'SALES_TEAM',
       destinationTarget: 'Front Desk / Team Manager',
       priority: 'NORMAL',
-      transferMessage: 'Connecting you with a team member now. Please hold for a moment.',
+      transferMessage: 'I have noted your details and our team will call you back shortly.',
     },
     {
       triggerType: 'REPEATED_MISUNDERSTANDING',
@@ -242,7 +242,7 @@ export function getRoleDefaults(
       destinationType: 'SUPPORT_TEAM',
       destinationTarget: 'Support Supervisor',
       priority: 'HIGH',
-      transferMessage: 'Let me connect you directly to our senior staff so they can assist you better.',
+      transferMessage: 'I have noted this for our senior staff, and they will call you back shortly.',
     },
   ];
 
@@ -253,7 +253,7 @@ export function getRoleDefaults(
       destinationType: 'SPECIFIC_STAFF',
       destinationTarget: 'Casualty Trauma Desk',
       priority: 'CRITICAL',
-      transferMessage: 'This requires immediate medical attention. I am transferring your call to our emergency casualty department immediately.',
+      transferMessage: 'If this is a medical emergency, please call 108 or go to the nearest emergency room right now. I am alerting our staff to call you back immediately.',
     });
   }
 

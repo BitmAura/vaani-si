@@ -5,13 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>How VANNI Works — Autonomous Vernacular Telephony Architecture — VANNI</title>
-  <meta name="description" content="Understand the end-to-end operational lifecycle: from teaching your business knowledge to autonomous sub-500ms regional call handling, dialect switching, and CRM synchronization.">
+  <meta name="description" content="Understand the end-to-end operational lifecycle: from teaching your business knowledge to regional call handling, dialect switching, and CRM synchronization.">
   <link rel="canonical" href="https://vanni.ai/how-it-works">
   
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="How VANNI Works — Autonomous Vernacular Telephony Architecture — VANNI">
-  <meta property="og:description" content="Understand the end-to-end operational lifecycle: from teaching your business knowledge to autonomous sub-500ms regional call handling, dialect switching, and CRM synchronization.">
+  <meta property="og:description" content="Understand the end-to-end operational lifecycle: from teaching your business knowledge to regional call handling, dialect switching, and CRM synchronization.">
   <meta property="og:url" content="https://vanni.ai/how-it-works">
   <meta property="og:site_name" content="VANNI">
   <meta property="og:locale" content="en_IN">
@@ -19,7 +19,7 @@
   <!-- Twitter Cards -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="How VANNI Works — Autonomous Vernacular Telephony Architecture — VANNI">
-  <meta name="twitter:description" content="Understand the end-to-end operational lifecycle: from teaching your business knowledge to autonomous sub-500ms regional call handling, dialect switching, and CRM synchronization.">
+  <meta name="twitter:description" content="Understand the end-to-end operational lifecycle: from teaching your business knowledge to regional call handling, dialect switching, and CRM synchronization.">
   
   <!-- Fonts: Inter, Noto Sans Kannada, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,7 +133,7 @@
   <section style="padding: 64px 24px 48px 24px; background: var(--vanni-surface); border-bottom: 1px solid var(--vanni-border);">
     <div style="max-width: 1000px; margin: 0 auto; text-align: center;">
       <h1 style="font-size: clamp(28px, 4vw, 36px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 16px 0; color: var(--vanni-text-primary);">How VANNI Operates Behind the Scenes</h1>
-      <p style="font-size: 16px; color: var(--vanni-text-secondary); max-width: 640px; margin: 0 auto; line-height: 1.6;">A transparent engineering look at how autonomous regional voice AI answers customer phone calls, adapts to Kannada and Kanglish dialects, and locks CRM appointments in under 500ms.</p>
+      <p style="font-size: 16px; color: var(--vanni-text-secondary); max-width: 640px; margin: 0 auto; line-height: 1.6;">A transparent engineering look at how regional voice AI answers customer phone calls, adapts to Kannada and Kanglish dialects, and syncs CRM appointments.</p>
     </div>
   </section>
 
@@ -305,15 +305,15 @@
       </div>
     </div>
 
-    <!-- 3. Sub-500ms End-to-End Latency Waterfall -->
+    <!-- 3. Voice pipeline stages (targets, not live SLA) -->
     <div class="vanni-card" style="padding: 32px;">
       <div style="text-align: center; margin-bottom: 24px;">
-        <span class="vanni-badge vanni-badge-accent" style="font-size: 10px; font-weight: 700; font-family: var(--vanni-font-mono);">BENCHMARKED TELEPHONY LATENCY</span>
+        <span class="vanni-badge vanni-badge-accent" style="font-size: 10px; font-weight: 700; font-family: var(--vanni-font-mono);">VOICE PIPELINE STAGES</span>
         <h3 style="font-size: 22px; font-weight: 800; margin: 8px 0 6px 0; color: var(--vanni-text-primary);">
-          Total Round-Trip Telephony Latency: &lt; 470ms
+          Designed for low-latency conversational turns
         </h3>
         <p style="font-size: 13px; color: var(--vanni-text-muted); margin: 0;">
-          Faster than the 600ms human conversational gap. No awkward robotic pauses.
+          Stage targets for VAD → STT → LLM → TTS. Live latency depends on carrier and API keys.
         </p>
       </div>
 
@@ -473,7 +473,7 @@
             </tr>
             <tr style="border-bottom: 1px solid var(--vanni-border-subdued);">
               <td style="padding: 14px 20px; font-weight: 600;">24/7 After-Hours Coverage</td>
-              <td style="padding: 14px 20px; font-weight: 700; color: #10B981;">100% Guaranteed 24/7/365</td>
+              <td style="padding: 14px 20px; font-weight: 700; color: #10B981;">Always-on when Voice is active</td>
               <td style="padding: 14px 20px; color: #F59E0B;">Voicemail (90% drop-off)</td>
               <td style="padding: 14px 20px; color: #EF4444;">Closes at 6:00 PM</td>
             </tr>
@@ -620,7 +620,7 @@
           <div class="vanni-form-group">
             <label for="demo-phone" class="vanni-label">Phone Number for Demo Call *</label>
             <input type="tel" id="demo-phone" name="phone" placeholder="+91 98450 XXXXX" required class="vanni-input" />
-            <div class="vanni-form-hint">We will connect a live test call to this number.</div>
+            <div class="vanni-form-hint">Submit your number — a founder will follow up. This is not an automatic dial yet.</div>
           </div>
 
           <div class="vanni-form-group">
@@ -644,7 +644,7 @@
         <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--vanni-success-subtle); color: var(--vanni-success); display: inline-flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 16px;">
           ✓
         </div>
-        <h4 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 700; color: var(--vanni-text-primary);">Demo Call Dispatched</h4>
+        <h4 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 700; color: var(--vanni-text-primary);">Request received</h4>
         <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6; max-width: 360px; margin: 0 auto 24px auto;">
           VANNI has queued your request. You will receive an incoming call shortly to evaluate real regional voice comprehension.
         </p>

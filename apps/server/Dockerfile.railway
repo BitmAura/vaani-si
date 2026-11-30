@@ -1,0 +1,14 @@
+# VANNI API + Exotel telephony server (apps/server) for Railway.
+# Build context = repo root. Serves /api/*, /api/telephony/inbound-webhook
+# (Exotel Voicebot resolver) and /ws/audio-stream (Exotel media WebSocket).
+FROM node:20-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+COPY tsconfig*.json ./
+COPY packages/ ./packages/
+COPY apps/server/ ./apps/server/
+RUN npm install --ignore-scripts --include=dev
+EXPOSE 4000
+# server.ts listens on process.env.PORT (Railway injects it)
+CMD ["npx", "--prefix", "apps/server", "tsx", "apps/server/src/server.ts"]

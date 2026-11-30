@@ -29,7 +29,7 @@ const homepageHtml = `<!DOCTYPE html>
       'description': 'Autonomous AI employee platform for businesses with natural Kannada and Kanglish voice capabilities.',
       'offers': {
         '@type': 'Offer',
-        'price': '4999',
+        'price': '2999',
         'priceCurrency': 'INR'
       }
     }
@@ -51,8 +51,8 @@ const homepageHtml = `<!DOCTYPE html>
           <span>Karnataka-First AI Employee Platform</span>
         </div>
 
-        <h1 class="vanni-hero-title" style="font-size: clamp(28px, 4vw, 42px); line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; color: var(--vanni-text-primary); margin: 0 0 20px 0;">
-          Your next AI employee can speak to every customer.
+        <h1 class="vanni-hero-title" style="font-size: clamp(28px, 4vw, 42px); line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; color: var(--vanni-text-primary); margin: 0 0 20px 0;">
+          Kannada voice receptionist that answers Meta leads in seconds
         </h1>
 
         <p style="font-size: 16px; line-height: 1.6; color: var(--vanni-text-secondary); margin: 0 0 32px 0; max-width: 520px;">
@@ -72,10 +72,10 @@ const homepageHtml = `<!DOCTYPE html>
         <div class="vanni-hero-proof" style="display: flex; align-items: center; gap: 12px 20px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--vanni-border-subdued); font-size: 12px; color: var(--vanni-text-secondary);">
           <div style="display: flex; align-items: center; gap: 6px;">
             <span class="vanni-status-dot vanni-status-dot-live"></span>
-            <span>Sub-500ms voice streaming</span>
+            <span>Kannada + Kanglish voice AI</span>
           </div>
           <div>&bull;</div>
-          <div>Zero robotic scripts</div>
+          <div>Natural Kannada turns</div>
           <div>&bull;</div>
           <div>Open CRM sync</div>
         </div>
@@ -139,7 +139,7 @@ const homepageHtml = `<!DOCTYPE html>
                 <span style="font-weight: 400; color: var(--vanni-text-muted);">&bull; Tomorrow 6:30 PM</span>
               </div>
               <div style="font-size: 11px; color: var(--vanni-text-secondary); margin-top: 2px;">
-                Slot booked in Clinic EMR &bull; WhatsApp confirmation sent to caller
+                Slot booked in Clinic EMR &bull; WhatsApp dossier queued for the clinic
               </div>
             </div>
 
@@ -167,7 +167,7 @@ const homepageHtml = `<!DOCTYPE html>
       <!-- Section Header -->
       <div style="text-align: center; margin-bottom: 36px;">
         <div style="display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 9999px; font-size: 11px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px;">
-          <span>⚡ PRODUCT 2: AEO &amp; GEO ENGINE</span>
+          <span>Product 2 · AEO &amp; GEO Engine</span>
           <span style="background: #059669; color: #FFF; padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 800;">FREE INSTANT AUDIT</span>
         </div>
         <h2 style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 12px 0; color: #0F172A; line-height: 1.2;">
@@ -308,15 +308,15 @@ const homepageHtml = `<!DOCTYPE html>
         <div id="audit-action-banner" style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px; padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
           <div>
             <div id="audit-action-title" style="font-size: 15px; font-weight: 800; color: #047857; margin-bottom: 4px;">
-              Fix This In 60 Seconds: Activate Your AI Shield (&#8377;9,999/mo)
+              Fix This In 60 Seconds: Activate Your AI Shield (&#8377;2,999/mo)
             </div>
             <div id="audit-action-desc" style="font-size: 12px; color: #334155; max-width: 580px; line-height: 1.4;">
-              Add 1 line of script to your website. We automatically publish your Schema.org graph and <code style="background:#F1F5F9;padding:2px 4px;border-radius:3px;">/llms.txt</code> feed. Rank #1 on ChatGPT with zero coding.
+              Add 1 line of script to your website. We publish your Schema.org graph and <code style="background:#F1F5F9;padding:2px 4px;border-radius:3px;">/llms.txt</code> feed so AI engines can cite your business directly.
             </div>
           </div>
 
           <button id="audit-action-btn" type="button" onclick="openClaimShieldModal()" style="background: #10B981; color: #042F2E; border: none; font-weight: 800; font-size: 14px; padding: 14px 28px; border-radius: 8px; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 14px rgba(16,185,129,0.4); transition: transform 0.15s ease;">
-            Unlock AI Shield (&#8377;9,999) &rarr;
+            Unlock AI Shield (&#8377;2,999) &rarr;
           </button>
         </div>
 
@@ -436,7 +436,7 @@ const homepageHtml = `<!DOCTYPE html>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; color: var(--vanni-success-fg);">
               <span style="font-weight: 600; width: 24px;">02</span>
-              <span>VANNI answers in sub-500ms in polite Kannada or English</span>
+              <span>VANNI answers in polite Kannada or English</span>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; color: var(--vanni-success-fg);">
               <span style="font-weight: 600; width: 24px;">03</span>
@@ -487,7 +487,7 @@ const homepageHtml = `<!DOCTYPE html>
         <div class="vanni-card">
           <div style="font-size: 18px; font-weight: 700; color: var(--vanni-text-primary); margin-bottom: 8px;">AI Appointment Coordinator</div>
           <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6; margin: 0 0 16px 0;">
-            Reads live calendar availability, coordinates conflicting times, confirms slots, and issues immediate SMS and WhatsApp confirmations.
+            Reads live calendar availability, coordinates conflicting times, confirms slots, and queues WhatsApp dossiers for the business owner.
           </p>
           <div style="font-size: 12px; font-weight: 600; color: var(--vanni-accent);">Typical: IVF Clinics, Specialist OPDs, Spas</div>
         </div>
@@ -511,7 +511,7 @@ const homepageHtml = `<!DOCTYPE html>
         <div class="vanni-card">
           <div style="font-size: 18px; font-weight: 700; color: var(--vanni-text-primary); margin-bottom: 8px;">AI Human Escalation Gateway</div>
           <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6; margin: 0 0 16px 0;">
-            Detects complex emergencies, high-value negotiations, or frustrated callers, and seamlessly transfers the live call to a designated staff member.
+            Detects complex emergencies, high-value negotiations, or frustrated callers, and queues a human callback for a designated staff member.
           </p>
           <div style="font-size: 12px; font-weight: 600; color: var(--vanni-accent);">Built-in across all enterprise deployments</div>
         </div>
@@ -577,7 +577,7 @@ const homepageHtml = `<!DOCTYPE html>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center;" class="vanni-hero-grid">
         
         <div>
-          <span class="vanni-badge vanni-badge-default" style="margin-bottom: 12px;">PROPRIETARY BUSINESS BRAIN</span>
+          <span class="vanni-badge vanni-badge-default" style="margin-bottom: 12px;">Business knowledge layer</span>
           <h2 style="font-size: 32px; font-weight: 700; margin: 0 0 16px 0; letter-spacing: -0.02em;">
             VANNI speaks strictly according to your business-approved facts.
           </h2>
@@ -1003,13 +1003,13 @@ const homepageHtml = `<!DOCTYPE html>
         <!-- AEO & GEO Search Shield -->
         <div class="vanni-card" style="display: flex; flex-direction: column; justify-content: space-between; border: 1.5px solid #10B981;">
           <div>
-            <div style="font-weight: 700; font-size: 18px; margin-bottom: 4px; color: #065F46;">AEO &amp; GEO Shield</div>
-            <div style="font-size: 11.5px; color: var(--vanni-text-muted); margin-bottom: 14px; min-height: 32px;">Rank #1 on ChatGPT, Claude &amp; Perplexity</div>
+            <div style="font-weight: 700; font-size: 18px; margin-bottom: 4px; color: #065F46;">GEO Search Assist</div>
+            <div style="font-size: 11.5px; color: var(--vanni-text-muted); margin-bottom: 14px; min-height: 32px;">Schema.org + /llms.txt for ChatGPT, Claude &amp; Perplexity</div>
             <div style="font-size: 34px; font-weight: 800; font-family: var(--vanni-font-mono); color: #059669; margin-bottom: 16px;">
-              &#8377;9,999<span style="font-size: 12px; font-weight: 400; color: var(--vanni-text-muted);">/month</span>
+              &#8377;2,999<span style="font-size: 12px; font-weight: 400; color: var(--vanni-text-muted);">/month</span>
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--vanni-text-secondary); margin-bottom: 20px;">
-              <div>✓ #1 AI Recommendation Placement</div>
+              <div>✓ Structured Schema.org + /llms.txt feeds</div>
               <div>✓ 1-Line Universal Web Script</div>
               <div>✓ Aggregator Commission Bypass</div>
               <div>✓ 24/7 Brand &amp; Tariff Defense</div>
@@ -1033,7 +1033,7 @@ const homepageHtml = `<!DOCTYPE html>
             <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--vanni-text-secondary); margin-bottom: 20px;">
               <div>✓ Up to 3 AI Employees</div>
               <div>✓ 2,500 Talk Minutes included</div>
-              <div>✓ Sub-15s Meta Ads Autodialer</div>
+              <div>✓ Meta Lead Ads autodial (when Exotel is connected)</div>
               <div>✓ Calendar Slot Booking &amp; WhatsApp</div>
               <div>✓ Extra minutes at ₹2.20/min</div>
             </div>
@@ -1047,12 +1047,12 @@ const homepageHtml = `<!DOCTYPE html>
             <div style="font-weight: 700; font-size: 18px; margin-bottom: 4px;">Complete Bundle</div>
             <div style="font-size: 11.5px; color: var(--vanni-text-muted); margin-bottom: 14px; min-height: 32px;">Voice Growth + AEO Engine (Save ₹5,000/mo)</div>
             <div style="font-size: 34px; font-weight: 800; font-family: var(--vanni-font-mono); color: #0F172A; margin-bottom: 16px;">
-              &#8377;19,999<span style="font-size: 12px; font-weight: 400; color: var(--vanni-text-muted);">/month</span>
+              &#8377;16,999<span style="font-size: 12px; font-weight: 400; color: var(--vanni-text-muted);">/month</span>
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--vanni-text-secondary); margin-bottom: 20px;">
               <div>✓ Full Voice Growth (2,500 Mins)</div>
               <div>✓ Full AEO/GEO Search Engine</div>
-              <div>✓ Rank #1 on ChatGPT + Instant Call</div>
+              <div>✓ AI Employee + Search Assist in one workspace</div>
               <div>✓ Dialect Tuning (BLR, Ballari, Hubli)</div>
               <div>✓ Dedicated Account Manager &amp; SLA</div>
             </div>
@@ -1079,7 +1079,7 @@ const homepageHtml = `<!DOCTYPE html>
         <details style="padding: 16px 20px; background: var(--vanni-surface-subdued); border-radius: var(--vanni-radius-md); border: 1px solid var(--vanni-border); cursor: pointer;">
           <summary style="font-weight: 600; font-size: 15px; color: var(--vanni-text-primary);">Does VANNI understand conversational Kannada and Kanglish?</summary>
           <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6; margin: 12px 0 0 0;">
-            Yes. VANNI is engineered specifically for Karnataka's regional speech reality. It seamlessly understands natural Kanglish (mixing Kannada and English words such as "Appointment yaavag ide?", "Site visit cab booking"), as well as formal polite Kannada.
+            Yes. VANNI is built for Karnataka speech. It understands Kanglish mixes such as "Appointment yaavag ide?" and "Site visit cab booking", as well as formal polite Kannada.
           </p>
         </details>
 
@@ -1143,16 +1143,16 @@ const homepageHtml = `<!DOCTYPE html>
   <!-- 17. CONVERSION MODAL -->
   ${renderConversionModal()}
 
-  <!-- ₹9,999 AI SHIELD PAYMENT GATE & ONBOARDING MODAL -->
+  <!-- ₹2,999 AI SHIELD PAYMENT GATE & ONBOARDING MODAL -->
   <div id="vanni-shield-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center; padding: 20px;">
     <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 20px; max-width: 600px; width: 100%; box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.18); overflow: hidden; color: #0F172A;">
       
       <!-- Modal Header -->
       <div style="padding: 20px 24px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: #10B981; color: #042F2E; font-weight: 800; font-size: 14px;">⚡</span>
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: #10B981; color: #042F2E; font-weight: 700; font-size: 12px;">AI</span>
           <div>
-            <div style="font-weight: 800; font-size: 16px; color: #0F172A;">Activate AI Search Shield — &#8377;9,999 / mo</div>
+            <div style="font-weight: 800; font-size: 16px; color: #0F172A;">Activate AI Search Shield — &#8377;2,999 / mo</div>
             <div style="font-size: 11px; color: #94A3B8;">ChatGPT, Perplexity &amp; SGE Knowledge Syndication</div>
           </div>
         </div>
@@ -1170,7 +1170,7 @@ const homepageHtml = `<!DOCTYPE html>
           <div style="background: #090E1A; border: 1px dashed #F59E0B; border-radius: 8px; padding: 14px; position: relative; overflow: hidden;">
             <code style="filter: blur(4.5px); user-select: none; color: #38BDF8; font-size: 12px; font-family: monospace;">&lt;script src="https://vanni.ai/api/geo/locked-entity-secret-slug-9999/loader.js" async&gt;&lt;/script&gt;</code>
             <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.75); font-weight: 700; font-size: 12px; color: #FBBF24; gap: 6px;">
-              <span>🔒 Retainer of &#8377;9,999 Required to Reveal Dedicated Slug</span>
+              <span>🔒 Retainer of &#8377;2,999 Required to Reveal Dedicated Slug</span>
             </div>
           </div>
           <div style="font-size: 11px; color: #64748B; margin-top: 6px;">
@@ -1203,12 +1203,12 @@ const homepageHtml = `<!DOCTYPE html>
 
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
             <div style="font-size: 14px; font-weight: 800; font-family: monospace; color: #0F172A;">
-              &#8377;9,999 <span style="font-size: 11px; font-weight: 400; color: #475569;">/ month</span>
+              &#8377;2,999 <span style="font-size: 11px; font-weight: 400; color: #475569;">/ month</span>
             </div>
             <div style="display: flex; gap: 8px;">
               <button type="button" onclick="closeClaimShieldModal()" style="background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;">Cancel</button>
               <button type="submit" id="btn-submit-shield" style="background: #10B981; color: #042F2E; border: none; font-weight: 800; padding: 10px 22px; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 0 4px 12px rgba(16,185,129,0.3);">
-                Pay &#8377;9,999 &amp; Unlock Code &rarr;
+                Pay &#8377;2,999 &amp; Unlock Code &rarr;
               </button>
             </div>
           </div>
@@ -1231,7 +1231,7 @@ const homepageHtml = `<!DOCTYPE html>
         <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 14px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 22px; color: #047857;">✓</span>
           <div style="font-size: 12.5px; color: #065F46;">
-            <strong>Payment Verified (&#8377;9,999 Paid).</strong> Your dedicated AI search feed and slug are now live on Vercel CDN!
+            <strong>Payment Verified (&#8377;2,999 Paid).</strong> Your dedicated AI search feed and slug are now live on Vercel CDN!
           </div>
         </div>
 
@@ -1293,7 +1293,7 @@ const homepageHtml = `<!DOCTYPE html>
       currentScore: 98,
       projectedScore: 98,
       isShielded: true,
-      statusBadge: '✓ SHIELD ACTIVE · TOP 3 RECOMMENDATION',
+      statusBadge: '✓ SHIELD ACTIVE · STRUCTURED FEEDS LIVE',
       summary: 'Punarvaas Hospital is fully indexed and actively syndicated across ChatGPT, Claude, Perplexity, and Google AI Overviews with verified neuro-rehabilitation physician schemas and live /llms.txt manifest.',
       findings: [
         {
@@ -1316,7 +1316,7 @@ const homepageHtml = `<!DOCTYPE html>
         },
         {
           title: '4. AI Search Ranking',
-          badge: '#1 TOP RANK',
+          badge: 'FEEDS LIVE',
           isPositive: true,
           text: 'Ranked in top 3 recommended neuro and physical rehabilitation hospitals across Bangalore conversational AI search.'
         }
@@ -1481,7 +1481,7 @@ const homepageHtml = `<!DOCTYPE html>
       }
 
       if (badgeEl) {
-        badgeEl.textContent = isShielded ? '✓ SHIELD ACTIVE · TOP 3 RECOMMENDATION' : 'CRITICAL VISIBILITY RISK';
+        badgeEl.textContent = isShielded ? '✓ SHIELD ACTIVE · STRUCTURED FEEDS LIVE' : 'CRITICAL VISIBILITY RISK';
         badgeEl.style.background = isShielded ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)';
         badgeEl.style.color = isShielded ? '#047857' : '#B91C1C';
       }
@@ -1530,14 +1530,14 @@ const homepageHtml = `<!DOCTYPE html>
         }
       } else {
         if (actionTitle) {
-          actionTitle.textContent = 'Fix This In 60 Seconds: Activate Your AI Shield (\u20B99,999/mo)';
+          actionTitle.textContent = 'Fix This In 60 Seconds: Activate Your AI Shield (\u20B92,999/mo)';
           actionTitle.style.color = '#047857';
         }
         if (actionDesc) {
-          actionDesc.innerHTML = 'Add 1 line of script to your website. We automatically publish your Schema.org graph and <code style="background:#0F172A;padding:2px 4px;border-radius:3px;">/llms.txt</code> feed. Rank #1 on ChatGPT with zero coding.';
+          actionDesc.innerHTML = 'Add 1 line of script to your website. We publish your Schema.org graph and <code style="background:#0F172A;padding:2px 4px;border-radius:3px;">/llms.txt</code> feed so AI engines can cite your business directly.';
         }
         if (actionBtn) {
-          actionBtn.textContent = 'Unlock AI Shield (\u20B99,999) \u2192';
+          actionBtn.textContent = 'Unlock AI Shield (\u20B92,999) \u2192';
           actionBtn.style.background = '#10B981';
           actionBtn.style.color = '#042F2E';
           actionBtn.onclick = openClaimShieldModal;
@@ -1672,7 +1672,7 @@ const homepageHtml = `<!DOCTYPE html>
           amount: checkout.amount,
           currency: checkout.currency || 'INR',
           name: 'VANNI AI Search Shield',
-          description: 'AEO & GEO Shield — ₹' + (checkout.amountInr || 9999) + '/mo',
+          description: 'AEO & GEO Shield — ₹' + (checkout.amountInr || 2999) + '/mo',
           order_id: checkout.orderId,
           prefill: checkout.prefill || { name: name, email: email, contact: phone },
           theme: { color: '#10B981' },
@@ -1681,7 +1681,7 @@ const homepageHtml = `<!DOCTYPE html>
               alert(err.message || 'Payment verification failed. Contact support with your payment ID.');
               if (btn) {
                 btn.disabled = false;
-                btn.textContent = 'Pay ₹9,999 & Unlock Code →';
+                btn.textContent = 'Pay ₹2,999 & Unlock Code →';
               }
             });
           },
@@ -1689,7 +1689,7 @@ const homepageHtml = `<!DOCTYPE html>
             ondismiss: function() {
               if (btn) {
                 btn.disabled = false;
-                btn.textContent = 'Pay ₹9,999 & Unlock Code →';
+                btn.textContent = 'Pay ₹2,999 & Unlock Code →';
               }
             }
           }
@@ -1699,7 +1699,7 @@ const homepageHtml = `<!DOCTYPE html>
         alert((err && err.message) || 'Could not start checkout. Please try again.');
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Pay ₹9,999 & Unlock Code →';
+          btn.textContent = 'Pay ₹2,999 & Unlock Code →';
         }
       }
     }
@@ -1789,21 +1789,21 @@ function buildStandardPage({ filename, title, description, activeNav, headline, 
 buildStandardPage({
   filename: 'features.html',
   title: 'Two Flagship Products: Voice AI Telephony & AEO/GEO Engine',
-  description: 'Explore our complete commercial architecture: Sub-120ms regional Kannada voice AI employees with Meta Lead Ads speed-to-lead autodialing, and our autonomous AEO & GEO search engine ranking businesses #1 on ChatGPT and Perplexity.',
+  description: 'Explore our commercial architecture: Kannada voice AI employees with Meta Lead Ads autodialing, and AEO & GEO search feeds that publish Schema.org and /llms.txt for ChatGPT and Perplexity.',
   activeNav: '/features',
   headline: 'Two Commercial Products. One Unified Growth Platform.',
-  subtitle: 'Whether you need autonomous Kannada voice tele-employees or #1 rank visibility on ChatGPT & Perplexity, explore every live feature below.',
+  subtitle: 'Whether you need Kannada voice tele-employees or AI-search structured feeds on ChatGPT & Perplexity, explore the product modules below.',
   contentHtml: `
   <!-- Interactive Product Selector Tabs -->
   <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 40px; flex-wrap: wrap;">
     <button onclick="switchProductTab('voice')" id="btn-tab-voice" style="padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; border: 2px solid #2563EB; background: #EFF6FF; color: #1D4ED8; transition: all 0.15s ease;">
-      📞 Product 1: Voice Telephony OS
+      Voice Telephony OS
     </button>
     <button onclick="switchProductTab('geo')" id="btn-tab-geo" style="padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; border: 2px solid var(--vanni-border); background: var(--vanni-surface); color: var(--vanni-text-secondary); transition: all 0.15s ease;">
-      🌐 Product 2: AEO &amp; GEO Engine
+      AEO &amp; GEO Engine
     </button>
     <button onclick="switchProductTab('bundle')" id="btn-tab-bundle" style="padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; border: 2px solid var(--vanni-border); background: var(--vanni-surface); color: var(--vanni-text-secondary); transition: all 0.15s ease;">
-      ⚡ Product 3: Complete Growth Bundle
+      Complete Growth Bundle
     </button>
   </div>
 
@@ -1811,7 +1811,7 @@ buildStandardPage({
   <div id="section-voice" style="display: block;">
     <div style="margin-bottom: 24px; text-align: center;">
       <h3 style="font-size: 22px; font-weight: 800; margin: 0 0 6px 0; color: var(--vanni-text-primary);">Product 1: Autonomous Regional Voice AI Telephony</h3>
-      <p style="font-size: 14px; color: var(--vanni-text-muted); margin: 0;">Sub-120ms dual-stream conversational AI tele-employees for Karnataka businesses.</p>
+      <p style="font-size: 14px; color: var(--vanni-text-muted); margin: 0;">Dual-stream conversational AI tele-employees for Karnataka businesses.</p>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
@@ -1820,7 +1820,7 @@ buildStandardPage({
       <div class="vanni-card" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
-            <div style="font-size: 24px;">⚡</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--vanni-text-muted); letter-spacing: 0.04em;">SPEED</div>
             <span style="font-size: 10px; font-weight: 700; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 4px;">&lt; 15 SECONDS</span>
           </div>
           <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Meta Lead Ads Speed-to-Lead Autodialer</div>
@@ -1830,7 +1830,7 @@ buildStandardPage({
         </div>
         <div style="margin-top: 16px;">
           <a href="/app/campaigns" class="vanni-button vanni-button-primary" style="width: 100%; justify-content: center; text-decoration: none;">
-            <span>⚡ Launch Speed-to-Lead Test</span>
+            <span>Launch speed-to-lead test</span>
           </a>
         </div>
       </div>
@@ -1840,7 +1840,7 @@ buildStandardPage({
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
             <div style="font-size: 24px;">🎙️</div>
-            <span style="font-size: 10px; font-weight: 700; background: #DCFCE7; color: #15803D; padding: 2px 8px; border-radius: 4px;">SUB-120MS DUPLEX</span>
+            <span style="font-size: 10px; font-weight: 700; background: #DCFCE7; color: #15803D; padding: 2px 8px; border-radius: 4px;">REAL-TIME DUPLEX</span>
           </div>
           <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Kannada &amp; Kanglish Conversational AI</div>
           <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6;">
@@ -1880,7 +1880,7 @@ buildStandardPage({
   <div id="section-geo" style="display: none;">
     <div style="margin-bottom: 24px; text-align: center;">
       <h3 style="font-size: 22px; font-weight: 800; margin: 0 0 6px 0; color: var(--vanni-text-primary);">Product 2: Autonomous AEO &amp; GEO Growth Engine</h3>
-      <p style="font-size: 14px; color: var(--vanni-text-muted); margin: 0;">Rank your business #1 when customers ask ChatGPT, Claude, and Perplexity for recommendations.</p>
+      <p style="font-size: 14px; color: var(--vanni-text-muted); margin: 0;">Publish verified business knowledge so ChatGPT, Claude, and Perplexity can cite you directly.</p>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
@@ -1890,11 +1890,11 @@ buildStandardPage({
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
             <div style="font-size: 24px;">🏆</div>
-            <span style="font-size: 10px; font-weight: 700; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 4px;">#1 AI RECOMMENDATION</span>
+            <span style="font-size: 10px; font-weight: 700; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 4px;">AI SEARCH FEEDS</span>
           </div>
           <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Guaranteed ChatGPT &amp; Perplexity Top Placement</div>
           <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6;">
-            When patients, guests, and buyers ask conversational AI for the top clinics, hospitals, resorts, or builders in your city, our engine positions your brand as the #1 verified recommendation.
+            When patients, guests, and buyers ask conversational AI for clinics, hospitals, resorts, or builders in your city, our engine publishes verified Schema.org and /llms.txt so models can cite your brand directly.
           </p>
         </div>
         <div style="margin-top: 16px;">
@@ -1958,7 +1958,7 @@ buildStandardPage({
         <h4 style="font-size: 24px; font-weight: 800; margin: 12px 0 16px 0; color: #0F172A;">How Both Products Work Together</h4>
         <p style="font-size: 14px; color: #334155; line-height: 1.6; margin-bottom: 24px;">
           1. A customer asks ChatGPT or Perplexity: <em>"Who is the best dentist in Ballari?"</em> or <em>"Top plotted layouts on Hospet Road?"</em><br>
-          2. Your business is recommended #1 via our AEO/GEO Engine.<br>
+          2. Your business is published via our AEO/GEO Engine feeds.<br>
           3. The user lands on your site and enters their phone number.<br>
           4. In under 12 seconds, VAANI-SI Voice AI calls their phone, speaks in natural Kannada, answers their questions, confirms their OPD or Site Visit, and dispatches a WhatsApp booking token slip!
         </p>
@@ -1999,10 +1999,10 @@ buildStandardPage({
 buildStandardPage({
   filename: 'how-it-works.html',
   title: 'How VANNI Works — Autonomous Vernacular Telephony Architecture',
-  description: 'Understand the end-to-end operational lifecycle: from teaching your business knowledge to autonomous sub-500ms regional call handling, dialect switching, and CRM synchronization.',
+  description: 'Understand the end-to-end operational lifecycle: from teaching your business knowledge to regional call handling, dialect switching, and CRM synchronization.',
   activeNav: '/how-it-works',
   headline: 'How VANNI Operates Behind the Scenes',
-  subtitle: 'A transparent engineering look at how autonomous regional voice AI answers customer phone calls, adapts to Kannada and Kanglish dialects, and locks CRM appointments in under 500ms.',
+  subtitle: 'A transparent engineering look at how regional voice AI answers customer phone calls, adapts to Kannada and Kanglish dialects, and syncs CRM appointments.',
   contentHtml: `
   <div style="display: flex; flex-direction: column; gap: 64px; max-width: 1000px; margin: 0 auto;">
     
@@ -2169,15 +2169,15 @@ buildStandardPage({
       </div>
     </div>
 
-    <!-- 3. Sub-500ms End-to-End Latency Waterfall -->
+    <!-- 3. Voice pipeline stages (targets, not live SLA) -->
     <div class="vanni-card" style="padding: 32px;">
       <div style="text-align: center; margin-bottom: 24px;">
-        <span class="vanni-badge vanni-badge-accent" style="font-size: 10px; font-weight: 700; font-family: var(--vanni-font-mono);">BENCHMARKED TELEPHONY LATENCY</span>
+        <span class="vanni-badge vanni-badge-accent" style="font-size: 10px; font-weight: 700; font-family: var(--vanni-font-mono);">VOICE PIPELINE STAGES</span>
         <h3 style="font-size: 22px; font-weight: 800; margin: 8px 0 6px 0; color: var(--vanni-text-primary);">
-          Total Round-Trip Telephony Latency: &lt; 470ms
+          Designed for low-latency conversational turns
         </h3>
         <p style="font-size: 13px; color: var(--vanni-text-muted); margin: 0;">
-          Faster than the 600ms human conversational gap. No awkward robotic pauses.
+          Stage targets for VAD → STT → LLM → TTS. Live latency depends on carrier and API keys.
         </p>
       </div>
 
@@ -2337,7 +2337,7 @@ buildStandardPage({
             </tr>
             <tr style="border-bottom: 1px solid var(--vanni-border-subdued);">
               <td style="padding: 14px 20px; font-weight: 600;">24/7 After-Hours Coverage</td>
-              <td style="padding: 14px 20px; font-weight: 700; color: #10B981;">100% Guaranteed 24/7/365</td>
+              <td style="padding: 14px 20px; font-weight: 700; color: #10B981;">Always-on when Voice is active</td>
               <td style="padding: 14px 20px; color: #F59E0B;">Voicemail (90% drop-off)</td>
               <td style="padding: 14px 20px; color: #EF4444;">Closes at 6:00 PM</td>
             </tr>
@@ -2438,10 +2438,10 @@ buildStandardPage({
       </p>
       <h4 style="font-size: 16px; font-weight: 600; margin: 24px 0 10px 0;">How VANNI Solves It:</h4>
       <ul style="font-size: 14px; color: var(--vanni-text-secondary); line-height: 1.7; padding-left: 20px; margin: 0;">
-        <li>Answers in sub-500ms with your clinic’s custom Kannada greeting</li>
+        <li>Answers with your clinic’s custom Kannada greeting</li>
         <li>Checks doctor consultation hours and available treatment slots</li>
         <li>Answers fee questions (cleanings, fillings, braces) strictly according to your price list</li>
-        <li>Sends immediate SMS and WhatsApp confirmations with clinic location maps</li>
+        <li>Queues WhatsApp dossiers for the clinic with appointment details</li>
       </ul>
     </div>
     <div class="vanni-card">
@@ -2487,7 +2487,7 @@ buildStandardPage({
     <div class="vanni-card">
       <h3 style="font-size: 18px; font-weight: 700; margin: 0 0 10px 0;">Emergency Transfer Rules</h3>
       <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6; margin: 0;">
-        Instantly detects casualty and emergency keywords and immediately bridges callers to the 24x7 emergency desk.
+        Instantly detects casualty and emergency keywords and tells the caller a human coordinator will call them back.
       </p>
     </div>
   </div>
@@ -2601,7 +2601,7 @@ buildStandardPage({
   description: 'Predictable monthly tiers for autonomous Kannada voice employees, generative search optimization (AEO & GEO), and the complete customer acquisition bundle.',
   activeNav: '/pricing',
   headline: 'Simple Monthly Tiers. Zero Carrier Markups.',
-  subtitle: 'Deploy autonomous voice AI employees, rank #1 on ChatGPT & Perplexity, or dominate both with the complete growth bundle.',
+  subtitle: 'Deploy voice AI employees, publish AI-search feeds for ChatGPT & Perplexity, or run both in the complete growth bundle.',
   contentHtml: `
   <!-- 4 Synchronized Commercial Tiers -->
   <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 48px;" class="vanni-steps-grid">
@@ -2637,22 +2637,22 @@ buildStandardPage({
       </div>
     </div>
 
-    <!-- Tier 2: AEO & GEO Search Shield -->
+    <!-- Tier 2: GEO Search Assist -->
     <div class="vanni-card" style="display: flex; flex-direction: column; justify-content: space-between; border: 1.5px solid #10B981;">
       <div>
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <span style="font-size: 24px;">🌐</span>
-          <span style="font-size: 10px; font-weight: 800; background: #D1FAE5; color: #065F46; padding: 2px 8px; border-radius: 4px; text-transform: uppercase;">AI SEARCH SHIELD</span>
+          <span style="font-size: 12px; font-weight: 600; color: var(--vanni-text-muted); letter-spacing: 0.06em;">GEO</span>
+          <span style="font-size: 10px; font-weight: 800; background: #D1FAE5; color: #065F46; padding: 2px 8px; border-radius: 4px; text-transform: uppercase;">SEARCH ASSIST</span>
         </div>
-        <div style="font-weight: 800; font-size: 18px; color: var(--vanni-text-primary); margin-bottom: 4px;">AEO &amp; GEO Engine</div>
-        <div style="font-size: 11.5px; color: var(--vanni-text-muted); margin-bottom: 14px; min-height: 32px;">Rank #1 when customers ask ChatGPT, Claude &amp; Perplexity.</div>
+        <div style="font-weight: 800; font-size: 18px; color: var(--vanni-text-primary); margin-bottom: 4px;">GEO Search Assist</div>
+        <div style="font-size: 11.5px; color: var(--vanni-text-muted); margin-bottom: 14px; min-height: 32px;">Schema.org + /llms.txt so ChatGPT and Perplexity can cite your business.</div>
         
         <div style="font-size: 34px; font-weight: 800; font-family: var(--vanni-font-mono); color: #059669; margin-bottom: 16px;">
-          &#8377;9,999<span style="font-size: 12px; font-weight: 500; color: var(--vanni-text-muted);">/month</span>
+          &#8377;2,999<span style="font-size: 12px; font-weight: 500; color: var(--vanni-text-muted);">/month</span>
         </div>
 
         <div style="font-size: 12px; color: var(--vanni-text-secondary); line-height: 1.8; margin-bottom: 20px;">
-          <div>✓ <strong>#1 AI Placement</strong> (ChatGPT, Perplexity)</div>
+          <div>✓ <strong>Schema.org + /llms.txt</strong> (ChatGPT, Perplexity)</div>
           <div>✓ <strong>1-Line Universal Web Script</strong></div>
           <div>✓ <strong>Aggregator Bypass</strong> (Zero commissions)</div>
           <div>✓ <strong>24/7 Brand &amp; Tariff Defense</strong></div>
@@ -2676,7 +2676,7 @@ buildStandardPage({
 
       <div>
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <span style="font-size: 24px;">⚡</span>
+          <span style="font-size: 12px; font-weight: 600; color: var(--vanni-text-muted); letter-spacing: 0.06em;">VOICE</span>
           <span style="font-size: 10px; font-weight: 700; background: #DBEAFE; color: #1D4ED8; padding: 2px 8px; border-radius: 4px; text-transform: uppercase;">GROWTH VOICE</span>
         </div>
         <div style="font-weight: 800; font-size: 18px; color: #1E3A8A; margin-bottom: 4px;">Voice AI Growth</div>
@@ -2689,9 +2689,9 @@ buildStandardPage({
         <div style="font-size: 12px; color: var(--vanni-text-secondary); line-height: 1.8; margin-bottom: 20px;">
           <div>✓ <strong>Up to 3 AI Tele-Employees</strong></div>
           <div>✓ <strong>2,500 High-Velocity Minutes</strong> included</div>
-          <div>✓ <strong>Sub-15s Meta Lead Ads Autodialer</strong></div>
+          <div>✓ <strong>Meta Lead Ads autodial (Exotel-connected)</strong></div>
           <div>✓ <strong>Calendar Slot Booking &amp; WhatsApp</strong></div>
-          <div>✓ <strong>Live Human Call Bridge</strong></div>
+          <div>✓ <strong>Human callback / handoff queue</strong></div>
           <div>✓ Extra minutes at ₹2.20/min</div>
         </div>
       </div>
@@ -2714,15 +2714,15 @@ buildStandardPage({
         <div style="font-size: 11.5px; color: var(--vanni-text-muted); margin-bottom: 14px; min-height: 32px;">Voice AI Growth + AEO/GEO Engine. Save ₹5,000/mo.</div>
         
         <div style="font-size: 34px; font-weight: 800; font-family: var(--vanni-font-mono); color: #0F172A; margin-bottom: 16px;">
-          &#8377;19,999<span style="font-size: 12px; font-weight: 500; color: var(--vanni-text-muted);">/month</span>
+          &#8377;16,999<span style="font-size: 12px; font-weight: 500; color: var(--vanni-text-muted);">/month</span>
         </div>
 
         <div style="font-size: 12px; color: var(--vanni-text-secondary); line-height: 1.8; margin-bottom: 20px;">
           <div>✓ <strong>Full Voice AI Growth</strong> (2,500 Mins)</div>
           <div>✓ <strong>Full AEO &amp; GEO AI Shield</strong></div>
-          <div>✓ <strong>Rank #1 on ChatGPT + Instant 15s Call</strong></div>
+          <div>✓ <strong>AI Employee + GEO Search Assist</strong></div>
           <div>✓ <strong>Dialect Tuning</strong> (Bengaluru, Ballari, Hubli)</div>
-          <div>✓ <strong>Priority Telephony Trunk &amp; 99.9% SLA</strong></div>
+          <div>✓ <strong>Priority telephony trunk setup</strong></div>
           <div>✓ <strong>Dedicated Technical Account Manager</strong></div>
         </div>
       </div>
@@ -3092,7 +3092,7 @@ buildStandardPage({
       <div id="telemetry" class="vanni-card" style="padding: 24px;">
         <h4 style="font-size: 16px; font-weight: 800; margin: 0 0 10px 0; color: var(--vanni-text-primary);">Operational Telemetry</h4>
         <p style="font-size: 13px; color: var(--vanni-text-secondary); line-height: 1.6; margin: 0 0 12px 0;">
-          Platform telemetry tracks API latency, SIP completion codes, and billing events to maintain 99.9% uptime. Telemetry never includes conversational speech audio or unmasked caller PII.
+          Platform telemetry tracks API latency, SIP completion codes, and billing events for operational health. Telemetry never includes conversational speech audio or unmasked caller PII.
         </p>
         <div style="font-size: 12px; color: var(--vanni-text-muted);">
           Status &amp; Uptime: <a href="https://status.vanni.ai" style="color: #2563EB; text-decoration: none; font-weight: 600;">status.vanni.ai</a>
@@ -3236,7 +3236,7 @@ const signupHtml = `<!DOCTYPE html>
           <label class="vanni-label" for="signup-industry">Select Your Industry *</label>
           <select id="signup-industry" required class="vanni-input vanni-select" onchange="document.getElementById('industry-error').style.display='none'" style="height: 42px; cursor: pointer;">
             <option value="" disabled selected>Select Your Industry...</option>
-            <option value="AGENCY">🚀 Digital Marketing Agency &amp; Reseller</option>
+            <option value="AGENCY">Digital Marketing Agency &amp; Reseller</option>
             <option value="REAL_ESTATE">🏡 Real Estate, Plots &amp; Developers</option>
             <option value="HEALTHCARE_HOSPITAL">🏥 Healthcare, Hospital &amp; Clinics</option>
           </select>

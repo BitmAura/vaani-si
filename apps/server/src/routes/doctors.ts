@@ -261,7 +261,7 @@ export async function doctorRoutes(fastify: FastifyInstance): Promise<void> {
       staff = await globalDb.getStaff(ctx.organizationId);
     }
 
-    const isDemoOrg = ctx.organizationId === 'org_demo_healthcare' || ctx.organizationId.includes('health') || process.env.ALLOW_DEMO_ACCOUNTS === 'true';
+    const isDemoOrg = ctx.organizationId === 'org_demo_healthcare'; // never fabricate staff/appointments for real orgs
     if (staff.length === 0 && isDemoOrg) {
       staff = [
         {
@@ -823,7 +823,7 @@ export async function doctorRoutes(fastify: FastifyInstance): Promise<void> {
       appointments = await globalDb.getAppointments(ctx.organizationId);
     }
 
-    const isDemoOrg = ctx.organizationId === 'org_demo_healthcare' || ctx.organizationId.includes('health') || process.env.ALLOW_DEMO_ACCOUNTS === 'true';
+    const isDemoOrg = ctx.organizationId === 'org_demo_healthcare'; // never fabricate staff/appointments for real orgs
     if (appointments.length === 0 && isDemoOrg) {
       const todayStr = new Date().toISOString().slice(0, 10);
       appointments = [

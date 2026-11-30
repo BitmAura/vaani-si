@@ -473,7 +473,8 @@ export async function buildVoiceGateway() {
 
 async function main() {
   const server = await buildVoiceGateway();
-  const port = parseInt(process.env.VOICE_PORT || '4200', 10);
+  // Railway injects PORT; VOICE_PORT kept for local dev
+  const port = parseInt(process.env.PORT || process.env.VOICE_PORT || '4200', 10);
   const host = process.env.HOST || '0.0.0.0';
 
   try {

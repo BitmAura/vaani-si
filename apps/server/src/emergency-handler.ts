@@ -76,7 +76,7 @@ export class EmergencyHandler {
         emergencyType: 'CRITICAL',
         recommendedAction: 'TRANSFER_IMMEDIATE',
         detectedKeywords,
-        escalationMessage: 'Sir/Madam, this sounds like a medical emergency. Please call 108 ambulance immediately or rush to the nearest hospital casualty. Do not wait. Our duty staff are being alerted now.',
+        escalationMessage: 'Sir/Madam, this sounds like a medical emergency. Please call 108 ambulance immediately or rush to the nearest hospital casualty. Do not wait. Live transfer is not available — our duty staff will call you back.',
         transferNumber: this.emergencyContactNumber,
       };
     }
@@ -169,32 +169,31 @@ export class EmergencyHandler {
     emergencyType: 'CRITICAL' | 'URGENT',
     transcript: string,
     callerPhone: string
-  ): Promise<{ success: boolean; alertId: string }> {
+  ): Promise<{ success: boolean; alertId: string; channel: 'LOG_ONLY' | 'CONFIGURED_PENDING' }> {
     const alertId = `EMG-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-    // Log emergency event
+    // Log emergency event — always. Never claim SMS/bridge delivery without a channel.
     const emergencyLog = {
       alertId,
       callSessionId,
       emergencyType,
       timestamp: new Date().toISOString(),
       callerPhone: this.maskPhone(callerPhone),
-      transcript: transcript.substring(0, 200), // First 200 chars only
+      transcript: transcript.substring(0, 200),
     };
 
     console.error('[EMERGENCY]', JSON.stringify(emergencyLog, null, 2));
 
-    // In production, this would:
-    // 1. Send SMS to on-call doctor
-    // 2. Send SMS to hospital front desk
-    // 3. Create emergency record in database
-    // 4. Trigger push notification to dashboard
-    // 5. Initiate call transfer to emergency line
+    const hasNotifyTarget = Boolean(
+      this.onCallDoctorNumber || this.hospitalFrontDesk || process.env.WHATSAPP_API_TOKEN
+    );
 
-    // Simulate alert sending
-    await new Promise(resolve => setTimeout(resolve, 100));
+    if (!hasNotifyTarget) {
+      return { success: false, alertId, channel: 'LOG_ONLY' };
+    }
 
-    return { success: true, alertId };
+    // Destinations exist but SMS/bridge transport is not wired yet — fail closed on delivery claim.
+    return { success: false, alertId, channel: 'CONFIGURED_PENDING' };
   }
 
   /**

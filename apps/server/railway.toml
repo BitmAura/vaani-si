@@ -1,0 +1,15 @@
+# Railway service for the VANNI API + Exotel telephony server.
+# In Railway: Settings -> Config-as-code path = apps/server/railway.toml
+# Variables: COOKIE_SECRET (new, rotated), VOICE_WS_URL=wss://<this-service-domain>/ws/audio-stream,
+# EXOTEL_ACCOUNT_SID, EXOTEL_API_KEY, EXOTEL_API_TOKEN, EXOTEL_CALLER_ID, EXOTEL_FLOW_URL (or EXOTEL_APP_ID),
+# EXOTEL_SUBDOMAIN (api.in.exotel.com for Mumbai), SARVAM_API_KEY, GEMINI_API_KEY, SUPABASE_*, RAZORPAY_*.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "apps/server/Dockerfile.railway"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

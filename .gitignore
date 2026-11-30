@@ -61,7 +61,12 @@ Thumbs.db
 # Scratch
 scratch/
 
-# Local database runtime snapshots
+# Local database runtime snapshots (paid GEO state — never commit)
 data/vanni_database.json*
-
+data/geo_profiles.json
 data/auth_store.json
+
+.vercel
+
+# Generated Vercel GEO serverless bundle (built by scripts/bundle-geo-api.mjs)
+api/index.js

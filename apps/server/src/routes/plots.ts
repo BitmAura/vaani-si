@@ -147,7 +147,7 @@ export async function plotRoutes(fastify: FastifyInstance) {
     const { tenantId } = getContext(request);
     const { id } = request.params;
     const isDemoTenant = tenantId === 'org_demo_real_estate' || tenantId === 'a0000000-0000-0000-0000-000000000001';
-    const allowDemo = isDemoTenant || process.env.ALLOW_DEMO_ACCOUNTS === 'true' || process.env.NODE_ENV !== 'production';
+    const allowDemo = isDemoTenant || process.env.NODE_ENV !== 'production';
 
     if (!supabase || isDemoTenant) {
       if (!allowDemo) {

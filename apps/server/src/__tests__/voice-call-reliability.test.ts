@@ -11,6 +11,8 @@ import { AudioConversationPipeline } from '../audio-pipeline';
 import { globalDb, InMemoryDatabaseService } from '@vanni/database';
 import { buildServer } from '../server';
 import crypto from 'node:crypto';
+import { serializeSession, SESSION_COOKIE_NAME } from '@vanni/auth';
+import type { AuthSessionDTO } from '@vanni/shared';
 
 describe('Prompt 08: End-to-End Voice Call Reliability & Telephony Integration', () => {
   let memDb: InMemoryDatabaseService;
@@ -339,18 +341,43 @@ describe('Prompt 08: End-to-End Voice Call Reliability & Telephony Integration',
   // 4. SERVER HTTP ENDPOINTS & TELEPHONY DIAGNOSTICS TESTS
   // =========================================================================
   describe('Server Telephony & Inbound Endpoints', () => {
-    it('GET /api/telephony/diagnostics returns provider readiness and lifecycle states', async () => {
+    it('GET /api/telephony/diagnostics requires auth then returns provider readiness', async () => {
       const server = await buildServer();
+      const unauth = await server.inject({
+        method: 'GET',
+        url: '/api/telephony/diagnostics',
+      });
+      expect(unauth.statusCode).toBe(401);
+
+      const session: AuthSessionDTO = {
+        userId: 'user_diag_admin',
+        email: 'admin@vanni.test',
+        fullName: 'Diag Admin',
+        activeOrganizationId: 'a0000000-0000-0000-0000-000000000001',
+        activeRole: 'ADMIN',
+        memberships: [
+          {
+            organizationId: 'a0000000-0000-0000-0000-000000000001',
+            organizationName: 'Demo Org',
+            organizationSlug: 'demo',
+            role: 'ADMIN',
+            status: 'ACTIVE',
+            onboardingStatus: 'ready',
+          },
+        ],
+      };
+      const cookie = `${SESSION_COOKIE_NAME}=${serializeSession(session)}`;
       const res = await server.inject({
         method: 'GET',
         url: '/api/telephony/diagnostics',
+        headers: { cookie },
       });
 
       expect(res.statusCode).toBe(200);
       const data = JSON.parse(res.payload);
       expect(data.telephony.provider).toBe('Exotel');
+      expect(data.telephony.mode).toMatch(/LIVE_PROVIDER|UNCONFIGURED/);
       expect(data.speech.sttPrimary).toContain('Sarvam Saaras');
-      expect(data.speech.speechFallback).toContain('Azure Cognitive Services');
       expect(data.callLifecycle.allowedStates).toEqual([
         'INITIATED', 'RINGING', 'IN_PROGRESS', 'COMPLETED', 'FAILED', 'NO_ANSWER', 'BUSY', 'CANCELLED'
       ]);
@@ -375,7 +402,7 @@ describe('Prompt 08: End-to-End Voice Call Reliability & Telephony Integration',
       await server.close();
     });
 
-    it('GET /api/telephony/inbound-webhook returns streaming TwiML with callSid', async () => {
+    it('GET /api/telephony/inbound-webhook returns Exotel Voicebot stream JSON with callSid', async () => {
       const server = await buildServer();
       const res = await server.inject({
         method: 'GET',
@@ -383,9 +410,10 @@ describe('Prompt 08: End-to-End Voice Call Reliability & Telephony Integration',
       });
 
       expect(res.statusCode).toBe(200);
-      expect(res.headers['content-type']).toContain('text/xml');
-      expect(res.payload).toContain('<Stream url="wss://');
-      expect(res.payload).toContain('EXO_INBOUND_TEST_999');
+      expect(res.headers['content-type']).toContain('application/json');
+      const body = JSON.parse(res.payload);
+      expect(body.url).toContain('wss://');
+      expect(body.url).toContain('EXO_INBOUND_TEST_999');
       await server.close();
     });
   });
